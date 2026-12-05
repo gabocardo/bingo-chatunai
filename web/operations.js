@@ -92,7 +92,29 @@ function mountPreparation(){
  }
 }
 const baseDetail=detail;
-detail=function(id){baseDetail(id);const payment=screen.querySelector('#payment');if(payment)mountItemPayment(payment,id);};
+detail=function(id){
+ baseDetail(id);
+ const payment=screen.querySelector('#payment');if(payment)mountItemPayment(payment,id);
+ const shortcuts=screen.querySelector('.ticket-shortcuts');
+ if(!shortcuts)return;
+ const refresh=document.createElement('button');
+ refresh.type='button';refresh.textContent='Atualizar comanda';
+ refresh.setAttribute('aria-label','Atualizar pedidos, pagamentos e saldo da comanda');
+ refresh.onclick=()=>{
+  if(operationBusy)return;
+  const hasDraft=Array.from(screen.querySelectorAll('#order output')).some(el=>Number(el.textContent)>0)||!!screen.querySelector('#payment input:checked');
+  if(hasDraft&&!confirm('Atualizar a comanda? As seleções ainda não confirmadas serão limpas. Pedidos e pagamentos já registrados serão mantidos.'))return;
+  return work(async()=>{
+   refresh.textContent='Atualizando…';
+   try{
+    await load();detail(id);
+    message('Comanda atualizada. Pedidos, pagamentos e saldo conferidos.');
+    screen.querySelector('[data-refresh-ticket]')?.focus({preventScroll:true});
+   }finally{refresh.textContent='Atualizar comanda';}
+  });
+ };
+ refresh.dataset.refreshTicket='';shortcuts.append(refresh);
+};
 const boardItemMarkup=itemMarkup;
 itemMarkup=function(i,controls=false){
  const total=Math.round(Number(i.price)*i.quantity*100)/100,paid=Number(i.paid_amount||0);
