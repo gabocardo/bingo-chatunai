@@ -30,7 +30,7 @@ function mountDesk() {
   side.innerHTML = `<section class="lookup-card"><h2>Localizar convite</h2>
     <label>Código, nome ou telefone<input id="search" type="search" autocomplete="off" placeholder="Digite o código, nome ou telefone"></label></section>
     <section class="lookup-card"><div class="list-heading"><h3>Comandas recentes</h3><button type="button" id="all-tickets">Ver todas</button></div>
-    <div id="matches"></div><button type="button" id="refresh-desk">Atualizar lista</button></section>`;
+    <div id="matches"></div><p id="ticket-sync" class="muted" role="status">Convites: atualização a cada 5 segundos</p><button type="button" id="refresh-desk">Atualizar lista</button></section>`;
   screen.innerHTML = '<section class="desk-empty"><h2>Comanda do participante</h2><p>Busque pelo nome, telefone ou número e abra o convite para iniciar o atendimento.</p></section>';
   const search = side.querySelector('#search');
   let all = false;
@@ -48,7 +48,7 @@ function mountDesk() {
   }
   side.onoperacao=render;
   search.oninput=render;
-  side.querySelector('#matches').onclick=e=>{const button=e.target.closest('[data-ticket]');if(button)detail(button.dataset.ticket);};
+  side.querySelector('#matches').onclick=e=>{const button=e.target.closest('[data-ticket]');if(button)work(async()=>{await load();detail(button.dataset.ticket);});};
   side.querySelector('#all-tickets').onclick=e=>{all=!all;search.value='';e.currentTarget.textContent=all?'Ver recentes':'Ver todas';render();};
   side.querySelector('#refresh-desk').onclick=()=>work(async()=>{await load();render();if(selected)detail(selected);});
   render();

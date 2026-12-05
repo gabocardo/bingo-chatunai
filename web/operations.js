@@ -33,6 +33,26 @@ work=async function(fn){operationBusy=true;try{return await originalWork(fn);}fi
 const originalBindItems=bindItems;
 bindItems=function(){originalBindItems();for(const b of screen.querySelectorAll('[data-status="cancelado"]')){const handler=b.onclick;b.onclick=()=>{if(confirm('Cancelar este pedido? O registro continuará no histórico.'))handler();};}};
 const BOARD_POLL_MS=10000,BOARD_POLL_LABEL='a cada 10 segundos';
+const TICKET_POLL_MS=5000;
+let ticketRefreshing=false;
+async function refreshTickets(){
+ if(!token||!data||document.hidden||!['Buscar convite','Comanda'].includes(screen.dataset.view)||operationBusy||ticketRefreshing)return;
+ const previous=data,session=token,view=screen.dataset.view;
+ ticketRefreshing=true;
+ try{
+  const [fresh,phones]=await Promise.all([rpc('reception_list'),rpc('ticket_phones')]);
+  if(data!==previous||token!==session||screen.dataset.view!==view||operationBusy)return;
+  data={...data,...fresh,tickets:fresh.tickets.map(t=>({...t,phone:phones[t.id]||'',created_at:t.sold_at||t.created_at}))};
+  // Refresh only the lookup list: never replace an open form or its selections.
+  document.querySelector('#lookup')?.onoperacao?.();
+  const status=document.querySelector('#ticket-sync');
+  if(status)status.textContent='Convites atualizados às '+new Date().toLocaleTimeString('pt-BR')+' · a cada 5 segundos';
+ }catch{
+  const status=document.querySelector('#ticket-sync');
+  if(status)status.textContent='Sem atualização dos convites. Tentando reconectar…';
+ }finally{ticketRefreshing=false;}
+}
+setInterval(refreshTickets,TICKET_POLL_MS);
 const byId=(a,b)=>a.id.localeCompare(b.id);
 setInterval(async()=>{
  if(!document.hidden&&screen.dataset.view==='Pedidos')updateOrderAges();
