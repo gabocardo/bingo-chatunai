@@ -1,6 +1,6 @@
 (() => {
   const key = 'chatunai.theme';
-  const colors = { classic: '#740d2b', agua: '#7e0004', vinho: '#2a0306' };
+  const colors = { classic: '#740d2b', agua: '#7e0004', vinho: '#141518' };
   const root = document.documentElement;
   function apply(theme) {
     if (!Object.hasOwn(colors, theme)) theme = 'agua';

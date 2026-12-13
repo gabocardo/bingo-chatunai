@@ -41,12 +41,12 @@ header :is(a,#theme):focus { outline-color: white; box-shadow: none }
 }
 :root[data-theme="vinho"] {
   color-scheme: dark;
-  --canvas: #2a0306; --paper: #3a060b; --soft: #470b11; --tint: #561219;
-  --ink: #fcecd5; --muted: #e3c7bc; --wine: #fcecd5; --on-wine: #440106;
-  --line: #693338; --field: #bb8a84; --mast: #2a0306;
-  --highlight: #67121b; --focus: #81dbff;
-  --chart: #ffafa9; --second: #89d4d9; --third: #e2c190;
-  --honey: #ffcc77; --success: #d7eab1;
+  --canvas: #111215; --paper: #1c1e22; --soft: #25282e; --tint: #35262e;
+  --ink: #e1e3e8; --muted: #b5bbc5; --wine: #efa7bb; --on-wine: #17181c;
+  --line: #393d45; --field: #828995; --mast: #141518;
+  --highlight: #38252f; --focus: #91c8ff; --action: #87334f;
+  --chart: #e68da8; --second: #69c5bd; --third: #94a2bd; --fourth: #ecbc75;
+  --honey: #efbe79; --success: #83cfac;
 }
 
 :root:is([data-theme="agua"],[data-theme="vinho"]) {
@@ -66,6 +66,7 @@ header :is(a,#theme):focus { outline-color: white; box-shadow: none }
   & body:not(.signed-in) h1 { font-size: 2.5rem; margin-bottom: 24px }
   & #login button { width: 100%; min-height: 48px; margin: 24px 0 0 }
   & button { font-family: inherit; font-weight: 750; border-radius: 999px; color: var(--on-wine) }
+  &:where([data-theme="vinho"]) button { background:var(--action); color:#faf4f6; border-color:#bd627f }
   & :is(input,select):not(#theme) { background-color: var(--paper); border-color: var(--field) }
   & input::placeholder { color: var(--muted); opacity: 1 }
   & main :is(a,button,input,select,summary,[tabindex]):focus, & .trend:focus-within { outline-color: var(--focus); box-shadow: 0 0 0 3px var(--paper) }
@@ -131,6 +132,29 @@ main#content:focus:not(:focus-visible) { outline: none; box-shadow: none }
     caret-color: var(--ink);
     filter: none;
   }
+}
+#cash-filters { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:12px; align-items:end }
+#cash-filters :is(input,select,#reload) { width:100%; margin:6px 0 0; min-height:46px }
+#cash-filters label { margin:0; min-width:0 }
+#cash-count { margin:18px 0; font-weight:700 }
+#cash-count + .queue-grid .row { overflow-wrap:anywhere }
+@media(max-width:850px) {
+  #cash-filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #cash-filters :is(label:first-child,#reload) { grid-column:1/-1 }
+}
+:root[data-theme="vinho"] {
+  & header { border-color:var(--action) }
+  & header span, & .db-main small, & h1, & h2, & .signed-in #title, & .code, & .product-price, & .product-card strong { color:var(--ink) }
+  & #nav button[aria-current="page"], & .management button.active, & .flow-tabs button[aria-pressed=true] {
+    background:var(--action); color:#faf4f6; border-color:#bd627f;
+  }
+  & .db .db-main { border-color:#754053; color:var(--ink) }
+  & .db progress { accent-color:var(--second) }
+  & .trend output { background:#343942; color:var(--ink); border:1px solid var(--field) }
+  & .flow-tabs button:not([aria-pressed=true]) { background:transparent; color:var(--ink) }
+  & .db-bar i i { background:var(--third) }
+  & .db-bar:first-of-type i i { background:var(--chart) }
+  & .order-actions button:disabled { color:var(--muted); background:var(--line) }
 }
 @media print {
   :root[data-theme] { background: white; color-scheme: light }

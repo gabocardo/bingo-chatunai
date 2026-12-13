@@ -69,6 +69,30 @@ function separateManagement(nav) {
   group.onclick=e=>{const b=e.target.closest('[data-page]');if(b)show(b.dataset.page);};
 }
 
+function renderCash(){
+  screen.innerHTML=`<h2>Comandas</h2>
+    <form id="cash-filters">
+      <label>Buscar por código, nome ou telefone<input id="cash-search" name="search" type="search" autocomplete="off"></label>
+      <label>Situação<select name="state">
+        <option value="open">Abertas</option><option value="closed">Fechadas</option><option value="all">Todas</option>
+      </select></label>
+      <label>Saldo<select name="balance">
+        <option value="all">Todos</option><option value="due">A receber</option><option value="zero">Zerado</option>
+      </select></label>
+      <button type="button" id="reload">Atualizar</button>
+    </form>
+    <div id="cash-count" role="status"></div>`+
+    data.tickets.filter(t=>!t.available).map(t=>{
+      const cents=Math.round((tabTotal(t.id)-tabPaid(t.id))*100);
+      return `<div class="row" data-cents="${cents}">
+        <span class="pill">${t.closed?'Fechada':'Aberta'}</span>
+        <p><span class="code">${escapeHtml(t.code)}</span> · ${escapeHtml(t.participant_name||'Sem nome')}</p>
+        <p>Saldo: <strong>${money(cents/100)}</strong></p>
+        <button data-ticket="${t.id}">${t.closed?'Ver comanda':'Abrir comanda'}</button>
+      </div>`;
+    }).join('');
+}
+
 function styleQueue(page) {
   const grid=document.createElement('div');
   grid.className='queue-grid';
@@ -81,17 +105,25 @@ function styleQueue(page) {
   const search=screen.querySelector('#cash-search');
   if(!['admin','entrada','caixa'].includes(role))search.closest('label').firstChild.textContent='Buscar por código ou nome';
   const normalize=v=>v.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  search.oninput=()=>{
+  const filters=search.form;
+  filters.onsubmit=e=>e.preventDefault();
+  const {state,balance}=filters.elements;
+  const tickets=new Map(data.tickets.map(t=>[String(t.id),t]));
+  state.onchange=balance.onchange=search.oninput=()=>{
     const query=normalize(search.value.trim());
-    let count=0;
+    let count=0,due=0;
     for(const row of grid.children){
-      const t=data.tickets.find(t=>t.id===row.querySelector('[data-ticket]').dataset.ticket);
+      const t=tickets.get(row.querySelector('[data-ticket]').dataset.ticket);
+      const cents=Number(row.dataset.cents);
+      const situation=t.closed?'closed':'open';
+      const matchesState=state.value==='all'||state.value===situation;
+      const matchesBalance=balance.value==='all'||(balance.value==='due'?cents>0:cents===0);
       const digits=query.replace(/\D/g,'');
       const phoneMatch=digits.length>0&&/^[\d\s()+.-]+$/.test(query)&&String(t.phone||'').replace(/\D/g,'').includes(digits);
-      row.hidden=!(normalize(t.code+' '+(t.participant_name||'')+' '+(t.phone||'')).includes(query)||phoneMatch);
-      if(!row.hidden)count++;
+      row.hidden=!matchesState||!matchesBalance||!(normalize(t.code+' '+(t.participant_name||'')+' '+(t.phone||'')).includes(query)||phoneMatch);
+      if(!row.hidden){count++;due+=Math.max(0,cents);}
     }
-    screen.querySelector('#cash-count').textContent=count ? count+' comanda(s) aberta(s)' : 'Nenhuma comanda encontrada.';
+    screen.querySelector('#cash-count').textContent=count ? count+(count===1?' comanda':' comandas')+' · A receber: '+money(due/100) : 'Nenhuma comanda encontrada.';
   };
   search.oninput();
 }
