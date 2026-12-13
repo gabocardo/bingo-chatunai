@@ -161,6 +161,56 @@ main#content:focus:not(:focus-visible) { outline: none; box-shadow: none }
   & .db-bar:first-of-type i i { background:var(--chart) }
   & .order-actions button:disabled { color:var(--muted); background:var(--line) }
 }
+/* Keep the same geometry when switching between operational and admin views. */
+body.signed-in { --gutter:clamp(12px,1.6vw,42px) }
+body.signed-in main#content { width:100%; max-width:none; padding:12px var(--gutter) }
+body.signed-in header { padding:4px var(--gutter) }
+.signed-in header a { min-height:46px }
+.signed-in #notice:not(:empty) { padding:6px 12px; margin:6px 0; font-size:.9rem }
+.signed-in #identity { margin:0; overflow-wrap:anywhere }
+body.signed-in #nav { grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); padding:10px 0; gap:8px }
+body.signed-in #nav button, .signed-in .management button {
+  display:flex; flex-direction:row; justify-content:center; align-items:center;
+  min-height:44px; margin:0; padding:6px 12px; gap:8px; font-size:.9rem; line-height:1.2;
+}
+body.signed-in #nav svg, .signed-in .management svg { width:20px; height:20px; margin:0; align-self:center; flex:none }
+.signed-in #nav small, .signed-in .management small { display:none }
+.signed-in .management { padding:0; margin:0 0 12px }
+.signed-in .management summary { padding:10px 6px; min-height:44px; font-size:.92rem }
+.signed-in .management>div { padding-bottom:8px }
+@media(max-width:790px) {
+  [data-view="Produtos"]>.row { flex-wrap:wrap; overflow-wrap:anywhere }
+  [data-view="Produtos"]>.row button { margin:0 }
+  body.signed-in #nav { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  body.signed-in #nav button { font-size:.84rem; padding:6px 4px; gap:4px }
+  body.signed-in #nav svg { width:17px; height:17px }
+  body.signed-in #nav button:only-child { grid-column:1/-1 }
+}
+@media(min-width:791px) {
+  .signed-in header a { font-size:1.35rem }
+  .signed-in header .brand-bird { width:42px }
+  body.signed-in main #title, body.signed-in main h2 { font-size:1.55rem; margin-bottom:10px }
+  body.signed-in main #title { margin:0 }
+  .signed-in main { font-size:.94rem }
+  .signed-in .ticket-section, .signed-in #screen:not(:has(>.ticket-section),[data-view="Resumo"]) { padding:16px }
+  .signed-in .product-card { padding:12px }
+  .signed-in .catalog-grid { gap:10px }
+  .db-head { margin:10px 0 }
+  body.signed-in main .db-head h2 { margin:0 }
+  .db { gap:12px }
+  .db article, .db-check { padding:clamp(14px,1vw,20px) }
+  .db strong { font-size:1.55rem; margin:2px 0 }
+  .db h3 { font-size:1rem }
+  .gauge-face { max-width:212px; margin:16px auto 12px }
+  .gauge-face strong { font-size:2.5rem }
+  .gauge-key { padding:10px 0 }
+  .db-presence { margin-top:12px }
+  .benefit-arc { max-width:110px }
+  .db .benefit-arc strong { font-size:1.35rem }
+  .flow-note strong { font-size:2rem }
+  .flow-tabs { margin-top:8px }
+  .db-bar { margin-top:12px }
+}
 @media print {
   :root[data-theme] { background: white; color-scheme: light }
 }

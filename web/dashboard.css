@@ -1,5 +1,4 @@
 #screen[data-view="Resumo"]{background:transparent;border:0;padding:0;box-shadow:none;color:#132846}
-main:has(#screen[data-view="Resumo"]){max-width:1560px}
 .db-head,.flow-tools,.flow-note,.db-presence{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .db-head{margin:18px 0}
 .db-head h2,.db-head #refresh,.db h3{margin:0}
@@ -70,8 +69,3 @@ main:has(#screen[data-view="Resumo"]){max-width:1560px}
 .trend-axis{font-size:.72rem}.trend{height:175px}
 }
 @media(max-width:359px){.gauge-body{display:block}.gauge-key{flex-direction:row}.gauge-key div{display:block}.gauge-key div:before{width:24px;height:4px;margin:0 auto 5px}.db article{grid-column:1/-1}}
-main:has(.db-flow) #nav{grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:8px}
-main:has(.db-flow) #nav button{flex-direction:row;align-items:center;justify-content:center;min-height:48px;padding:8px;gap:8px;border-radius:24px}
-main:has(.db-flow) #nav small{display:none}
-main:has(.db-flow) #nav svg{width:21px;height:21px;margin:0}
-@media(max-width:949px){main:has(.db-flow) #nav{grid-template-columns:repeat(2,minmax(0,1fr))}main:has(.db-flow) #nav button{display:flex;font-size:.85rem}}
