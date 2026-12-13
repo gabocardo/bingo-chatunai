@@ -45,8 +45,8 @@ function mountDashboard(host,d){
  const sold=tickets.length, capacity=d.tickets.length;
  const door=tickets.filter(t=>t.sale_type==='porta').length;
  const early=tickets.filter(t=>t.sale_type==='antecipado').length;
- const groups=[['Antecipados',early,'#e86629'],['Na porta',door,'#132846'],['Disponíveis',capacity-sold,'#9aa9bc']];
- if(sold>early+door)groups.push(['Sem tipo',sold-early-door,'#780e2e']);
+ const groups=[['Antecipados',early,'var(--chart,#e86629)'],['Na porta',door,'var(--second,#132846)'],['Disponíveis',capacity-sold,'var(--third,#9aa9bc)']];
+ if(sold>early+door)groups.push(['Sem tipo',sold-early-door,'var(--fourth,#780e2e)']);
  let offset=0;
  const arcs=groups.map(([label,n,color])=>{
   const size=capacity?n*100/capacity:0;
@@ -67,7 +67,7 @@ function mountDashboard(host,d){
  <div class="gauge-key">${groups.map(([label,n,color])=>`<div style="--tone:${color}">${label}<b>${n}</b></div>`).join('')}</div></div>
  <div class="db-presence"><b>Entradas registradas</b><b>${entries} de ${sold}</b></div>
  <progress aria-label="Entradas registradas" max="${sold||1}" value="${entries}"></progress>
- <div class="benefit-pair">${benefitGauge('welcome_kit','Kits entregues','#e86629')}${benefitGauge('drink','Bebidas de cortesia','#132846')}</div></article>
+ <div class="benefit-pair">${benefitGauge('welcome_kit','Kits entregues','var(--chart,#e86629)')}${benefitGauge('drink','Bebidas de cortesia','var(--second,#132846)')}</div></article>
  <article class="db-flow"></article>
  <article class="db-wide"><h3>Recebimentos por forma de pagamento</h3><small>Convites e consumo</small>
  ${bars([...methods].sort((a,b)=>b[1]-a[1]),total,brl)}</article>

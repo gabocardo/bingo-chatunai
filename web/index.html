@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#800000">
 <title>Bingo Chatunai</title>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <script src="config.js" defer>
 </script>
@@ -22,12 +23,21 @@
 <script src="session.js" defer></script><script src="app.js" defer>
 </script>
 <script src="operations.js" defer></script>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <a class="skip" href="#content">Pular para o conteúdo</a>
 <header>
-<a href="./">Bingo Chatunai</a>
+<a href="./"><svg class="brand-ticket" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7Q3 5 5 5H27Q29 5 29 7V12A4 4 0 0 0 29 20V25Q29 27 27 27H5Q3 27 3 25V20A4 4 0 0 0 3 12Z"/><path d="M21 6V26" stroke-dasharray="3 2"/><path d="M13 11Q13 16 8 16Q13 16 13 21Q13 16 18 16Q13 16 13 11Z" fill="currentColor"/></svg>Bingo Chatunai</a>
 <span>Equipe do evento</span>
+<label class="appearance">
+<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z"/></svg>
+<select id="theme" aria-label="Tema visual">
+<option value="classic">Clássico</option>
+<option value="agua" selected>Água</option>
+<option value="vinho">Vinho escuro</option>
+</select>
+</label>
 </header>
 <main id="content" tabindex="-1">
 <section class="panel" aria-labelledby="title">
