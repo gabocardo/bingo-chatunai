@@ -1,0 +1,27 @@
+#screen[data-view="Resumo"]{background:transparent;border:0;padding:0;box-shadow:none;min-width:0}
+.db-head,.db-ring{display:flex;align-items:center;gap:16px}
+.db-head{justify-content:space-between;margin:20px 0 14px}
+.db-head h2,.db-head #refresh,.db h3{margin:0}
+.db-head #refresh{white-space:nowrap;min-height:44px}
+.db{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;font-variant-numeric:tabular-nums}
+.db article,.db-check{background:white;border:1px solid var(--line);border-radius:15px;padding:clamp(14px,2vw,22px);box-shadow:var(--shadow);min-width:0;font-weight:600;overflow-wrap:anywhere}
+.db strong{display:block;font-size:clamp(1.35rem,2.1vw,1.8rem);letter-spacing:-.035em;margin:5px 0}
+.db small{font-size:.88rem;display:block;color:#516074;font-weight:400}
+.db .db-main{background:var(--wine);color:white}
+.db-main small{color:#fff0f4}
+.db .db-alert{background:#fff7e9;color:#854309;border-color:#efd6af}
+.db-wide,.db-ring{grid-column:span 2}
+.db-ring>b{background:conic-gradient(var(--tone) var(--arc),#e9edf2 0);border-radius:50%;padding:9px;flex:none}
+.db-ring span{display:grid;place-items:center;background:white;border-radius:50%;width:76px;height:76px;font-size:1.2rem}
+.db h3{font-size:1.1rem}
+.db-bar{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:16px;font-size:.93rem}
+.db-bar>i{grid-column:1/-1;background:#edf0f5;height:9px;border-radius:9px}
+.db-bar i i{display:block;height:100%;border-radius:inherit;background:var(--wine)}
+#db-team i i{background:#087663}
+.db-bar:nth-of-type(2) i i{background:#34649b}
+.db-bar:nth-of-type(3) i i{background:#ba6a20}
+.db-check{margin-top:16px}
+.db-check summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--wine)}
+.db-check div{border-top:1px solid var(--line);padding:12px 0;font-weight:400}
+@media(max-width:960px){.db{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px){.db{gap:10px}.db article{padding:12px;font-size:.9rem}.db .db-main,.db .db-alert{grid-column:span 2}.db article strong{font-size:1.15rem}.db .db-main strong{font-size:1.8rem}.db-head h2{font-size:1.25rem}.db-head #refresh{width:auto}.db small{font-size:.82rem}}
