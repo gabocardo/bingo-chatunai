@@ -23,7 +23,7 @@ header span { margin-left: auto }
 #theme:hover { background: #ffffff26 }
 #theme option { background: var(--paper); color: var(--ink) }
 header :is(a,#theme):focus { outline-color: white; box-shadow: none }
-.brand-ticket { display: none }
+.brand-bird { flex: none; margin-right: 10px }
 @media(max-width: 640px) {
   header { gap: 6px; padding-inline: 12px }
   header span, .appearance svg { display: none }
@@ -56,14 +56,13 @@ header :is(a,#theme):focus { outline-color: white; box-shadow: none }
   font-variant-numeric: tabular-nums;
   accent-color: var(--wine);
   & header { background: var(--mast); border-bottom: 2px solid #e2c190; padding-block: 8px }
-  & header a { gap: 12px; font-weight: 800; letter-spacing: -.035em }
+  & header a { font-weight: 800; letter-spacing: -.035em }
   & header span { color: #fcecd5 }
-  & .brand-ticket { display: block; color: #fcecd5; transform: rotate(-10deg) }
   & h1, & h2, & .signed-in #title {
     font: 700 clamp(1.75rem, 3vw, 2rem)/1.1 "Cormorant Garamond", Georgia, serif;
     letter-spacing: -.015em; color: var(--wine);
   }
-  & body:not(.signed-in) .panel { max-width: 456px; padding: clamp(20px,4vw,36px); box-shadow: 0 16px 44px #4401060c }
+  & body:not(.signed-in) .panel { background: var(--paper); color: var(--ink); max-width: 456px; padding: clamp(20px,4vw,36px); box-shadow: 0 16px 44px #4401060c }
   & body:not(.signed-in) h1 { font-size: 2.5rem; margin-bottom: 24px }
   & #login button { width: 100%; min-height: 48px; margin: 24px 0 0 }
   & button { font-family: inherit; font-weight: 750; border-radius: 999px; color: var(--on-wine) }
@@ -115,8 +114,23 @@ header :is(a,#theme):focus { outline-color: white; box-shadow: none }
   & .db path[stroke="#e4eaf2"], & .db path[stroke="#edf1f6"] { stroke: var(--line) }
 }
 @media(max-width: 500px) {
-  :root[data-theme] header a .brand-ticket { display: none }
+  .brand-bird { width: 32px; margin-right: 6px }
   :root:is([data-theme="agua"],[data-theme="vinho"]) #nav { gap: 8px }
+}
+@media(max-width: 360px) {
+  header a { font-size: 16px }
+  header { padding-inline: 8px }
+}
+main#content:focus:not(:focus-visible) { outline: none; box-shadow: none }
+@media (forced-colors: none) {
+  :root[data-theme="vinho"] input:autofill {
+    background-color: var(--soft) !important;
+    box-shadow: inset 0 0 0 1000px var(--soft);
+    color: var(--ink) !important;
+    -webkit-text-fill-color: var(--ink);
+    caret-color: var(--ink);
+    filter: none;
+  }
 }
 @media print {
   :root[data-theme] { background: white; color-scheme: light }
