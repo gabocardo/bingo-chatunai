@@ -28,10 +28,18 @@ function mountDashboard(host,d){
  const brl=n=>money(n/100), total=received+admissions;
  const entries=new Set(d.entries.map(e=>e.ticket_id)).size;
  const count=key=>d.benefits.filter(b=>b.benefit===key).length;
- const ring=(label,n,max,note,color)=>{
-  const pct=max?Math.round(n*100/max):0;
-  return `<article class="db-ring"><b style="--arc:${pct}%;--tone:${color}"><span>${max?pct+'%':'—'}</span></b><div>${label}<strong>${n} de ${max}</strong><small>${note}</small></div></article>`;
- };
+ const sold=tickets.length, capacity=d.tickets.length;
+ const door=tickets.filter(t=>t.sale_type==='porta').length;
+ const early=tickets.filter(t=>t.sale_type==='antecipado').length;
+ const groups=[['Antecipados',early,'#e86629'],['Na porta',door,'#132846'],['Disponíveis',capacity-sold,'#9aa9bc']];
+ if(sold>early+door)groups.push(['Sem tipo',sold-early-door,'#780e2e']);
+ let offset=0;
+ const arcs=groups.map(([label,n,color])=>{
+  const size=capacity?n*100/capacity:0;
+  const arc=`<path d="M16 112 A96 96 0 0 1 208 112" pathLength="100" stroke="${color}" stroke-dasharray="${Math.max(size-.55,size*.85)} 101" stroke-dashoffset="-${offset}"/>`;
+  offset+=size;
+  return n?arc:'';
+ }).join('');
  const bars=(rows,max,unit)=>rows.map(([label,v])=>`<div class="db-bar"><span>${escapeHtml(label)}</span><b>${unit(v)}</b><i><i style="width:${max?100*v/max:0}%"></i></i></div>`).join('')||'<small>Sem registros.</small>';
  host.innerHTML=`<div class="db-head"><h2>Resumo do evento</h2><button id="refresh">↻ Atualizar</button></div>
  <div class="db">
@@ -39,9 +47,14 @@ function mountDashboard(host,d){
  <article>Convites pagos<strong>${brl(admissions)}</strong><small>${paid.length} pagos de ${tickets.length} vendidos</small></article>
  <article>Consumo recebido<strong>${brl(received)}</strong><small>De ${brl(sales)} em vendas</small></article>
  <article class="db-alert">Consumo a receber<strong>${brl(pending)}</strong><small>${due.filter(b=>b.sales>b.received).length} comanda(s) com saldo positivo</small></article>
+ <article class="db-gauge"><h3>Convites vendidos</h3>
+ <div class="gauge-body"><div class="gauge-face"><svg viewBox="0 0 224 115" aria-hidden="true" fill="none" stroke-width="29"><path stroke="#edf1f6" d="M16 112 A96 96 0 0 1 208 112"/>${arcs}</svg>
+ <div><strong>${sold}</strong>de ${capacity}</div></div>
+ <div class="gauge-key">${groups.map(([label,n,color])=>`<div style="--tone:${color}">${label}<b>${n}</b></div>`).join('')}</div></div>
+ <div class="db-presence"><b>Entradas registradas</b><b>${entries} de ${sold}</b></div>
+ <progress aria-label="Entradas registradas" max="${sold||1}" value="${entries}"></progress>
+ <small>${count('welcome_kit')} kits entregues · ${count('drink')} bebidas de cortesia</small></article>
  <article class="db-flow"></article>
- ${ring('Convites vendidos',tickets.length,d.tickets.length,(d.tickets.length-tickets.length)+' disponíveis','var(--wine)')}
- ${ring('Entradas registradas',entries,tickets.length,count('welcome_kit')+' kits e '+count('drink')+' bebidas de cortesia','#087663')}
  <article class="db-wide"><h3>Recebimentos por forma de pagamento</h3><small>Convites e consumo</small>
  ${bars([...methods].sort((a,b)=>b[1]-a[1]),total,brl)}</article>
  <article class="db-wide"><h3>Pedidos válidos</h3><strong>${new Set(items.map(i=>i.order_id||i.id)).size}</strong>
@@ -98,13 +111,18 @@ function mountFlow(panel,d,items,tickets,amount,brl){
  panel.innerHTML=`<div class="flow-tools"><h3>Movimento por horário</h3>
  <select aria-label="Indicador do gráfico">${metrics.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}</select>
  <select aria-label="Dia do movimento"></select>
- <select aria-label="Intervalo"><option value="60">1 hora</option><option value="30">30 min</option><option value="15">15 min</option></select></div>
+ </div>
+ <div class="flow-tabs" role="group" aria-label="Intervalo">${[15,30,60].map(n=>`<button type="button" data-step="${n}">${n===60?'1 hora':n+' min'}</button>`).join('')}</div>
  <div class="flow-result" aria-live="polite"></div><small>Horário de São Paulo · Filtros exclusivos deste gráfico</small>`;
- const [metric,date,interval]=panel.querySelectorAll('select');
+ const [metric,date]=panel.querySelectorAll('select');
+ let step=30;
+ const tabs=panel.querySelectorAll('[data-step]');
+ for(const tab of tabs)tab.onclick=()=>{step=Number(tab.dataset.step);draw();};
  const result=panel.querySelector('.flow-result');
  function draw(){
   const [name,rows,field,weight=()=>1,format=String]=metrics[metric.value];
-  const step=Number(interval.value),days=flowSeries(rows,field,weight,step);
+  for(const tab of tabs)tab.setAttribute('aria-pressed',String(Number(tab.dataset.step)===step));
+  const days=flowSeries(rows,field,weight,step);
   const previous=date.value;
   const sum=a=>a.reduce((x,y)=>x+y,0);
   const dates=[...days.keys()].sort((a,b)=>sum(days.get(b))-sum(days.get(a)));
@@ -117,12 +135,39 @@ function mountFlow(panel,d,items,tickets,amount,brl){
   const start=Math.max(0,values.findIndex(v=>v>0));
   const end=Math.max(start,values.findLastIndex(v=>v>0));
   const peaks=values.flatMap((v,i)=>v===peak&&peak?[time(i*step)]:[]);
-  result.innerHTML=`<div class="flow-note"><span>${name} no dia <b>${format(sum(values))}</b></span>
-  <span>Pico de <b>${format(peak)}</b> · ${peaks.join(', ')||'Sem movimento'}</span></div>
-  <div class="flow-scroll" tabindex="0" role="region" aria-label="${name} por intervalo"><div class="flow-plot">
-  ${values.slice(start,end+1).map((v,i)=>`<div title="${time((start+i)*step)} até ${time((start+i+1)*step)}"><b>${format(v)}</b><i class="${v===peak?'peak':''}" style="height:${peak?v/peak*135:0}px"></i><span>${time((start+i)*step)}</span></div>`).join('')}
-  </div></div>`;
+  const slice=values.slice(start,end+1);
+  const x=i=>end===start?50:i*100/(end-start);
+  const y=v=>95-v*85/(peak||1);
+  const points=slice.length===1?'0,'+y(slice[0])+' 100,'+y(slice[0]):slice.map((v,i)=>x(i)+','+y(v)).join(' ');
+  const ticks=slice.map((_,i)=>i).filter(i=>i%Math.ceil(slice.length/5)===0);
+  result.innerHTML=`<div class="flow-note"><div><strong>${format(sum(values))}</strong>${name} no dia</div>
+   <div><small>Pico por intervalo</small><b>${format(peak)} · ${peaks.join(', ')||'Sem movimento'}</b></div></div>
+   <div class="trend"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+   <defs><linearGradient id="trend-fill" x2="0" y2="1"><stop stop-color="#f27539" stop-opacity=".28"/><stop offset="1" stop-color="#f27539" stop-opacity="0"/></linearGradient></defs>
+   <polygon points="0,95 ${points} 100,95" fill="url(#trend-fill)"/>
+   <polyline points="${points}" fill="none" stroke="#d65317" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+   <div class="trend-marker"></div><output></output>
+   <input type="range" aria-label="Consultar horário" min="0" max="${slice.length-1}" value="${Math.max(0,slice.indexOf(peak))}">
+   </div><div class="trend-axis">${ticks.map(i=>`<span style="left:${x(i)}%">${time((start+i)*step)}</span>`).join('')}</div>`;
+  const slider=result.querySelector('input'),marker=result.querySelector('.trend-marker'),tip=result.querySelector('output');
+  function highlight(){
+   const i=Number(slider.value),m=(start+i)*step;
+   marker.style.left=x(i)+'%';marker.style.top=y(slice[i])+'%';
+   tip.style.left='clamp(74px,'+x(i)+'%,100% - 74px)';
+   tip.style.top=y(slice[i])+'%';
+   tip.classList.toggle('below',y(slice[i])<40);
+   tip.textContent=time(m)+' – '+time(m+step)+' · '+format(slice[i]);
+   slider.setAttribute('aria-valuetext',tip.textContent);
+  }
+  slider.oninput=highlight;
+  slider.onpointermove=e=>{
+   if(e.pointerType!=='mouse'||e.buttons)return;
+   const rect=slider.getBoundingClientRect();
+   slider.value=Math.round((e.clientX-rect.left)/rect.width*(slice.length-1));
+   highlight();
+  };
+  highlight();
  }
- metric.onchange=date.onchange=interval.onchange=draw;
+ metric.onchange=date.onchange=draw;
  draw();
 }
