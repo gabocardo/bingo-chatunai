@@ -25,3 +25,24 @@
 .db-check div{border-top:1px solid var(--line);padding:12px 0;font-weight:400}
 @media(max-width:960px){.db{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:570px){.db{gap:10px}.db article{padding:12px;font-size:.9rem}.db .db-main,.db .db-alert{grid-column:span 2}.db article strong{font-size:1.15rem}.db .db-main strong{font-size:1.8rem}.db-head h2{font-size:1.25rem}.db-head #refresh{width:auto}.db small{font-size:.82rem}}
+
+main:has(#screen[data-view="Resumo"]){max-width:1580px}
+.db-flow{grid-column:1/-1}
+.flow-tools,.flow-note{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.flow-tools h3{margin-right:auto}
+.flow-tools select{width:auto;max-width:100%;margin:0;min-height:44px}
+.flow-note{margin:18px 0;justify-content:space-between;font-size:.94rem}
+.flow-note b{color:var(--wine)}
+.flow-scroll{overflow-x:auto;margin-bottom:12px}
+.flow-plot{display:flex;align-items:end;min-width:100%;width:max-content;background:repeating-linear-gradient(to top,transparent 0 44px,#e5ebf1 44px 45px);background-position:0 -26px;min-height:190px}
+.flow-plot>div{display:grid;justify-items:center;flex:1;min-width:56px;padding:0 6px;font-size:.82rem;white-space:nowrap}
+.flow-plot i{background:#087663;border-radius:6px 6px 0 0;width:72%;max-width:70px;margin-top:5px}
+.flow-plot i.peak{background:var(--wine)}
+.flow-plot span{padding-top:6px;color:#475569}
+@media(min-width:1100px){
+ .db-flow{grid-column:span 3;grid-row:2/4}
+ .db-ring{grid-column:4}
+ .db-wide{grid-column:span 1}
+ .db-wide:has(#db-products),.db-wide:has(#db-team){max-height:355px;overflow:auto}
+}
+@media(max-width:650px){.flow-tools h3,.flow-tools select:first-of-type{width:100%}.flow-tools select{flex:auto;min-width:0}}
