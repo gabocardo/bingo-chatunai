@@ -24,6 +24,16 @@ main:has(#screen[data-view="Resumo"]){max-width:1560px}
 .gauge-key b{display:block;font-size:1.2rem}
 .db-presence{margin-top:20px;font-size:.95rem}
 .db progress{accent-color:var(--wine);width:100%;height:14px;margin:8px 0}
+.benefit-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;border-top:1px solid #edf0f5;padding-top:16px}
+.benefit-meter{text-align:center;font-size:.88rem;padding:0 6px}
+.benefit-meter+.benefit-meter{border-left:1px solid #edf0f5}
+.benefit-meter>b{display:grid;align-items:center;min-height:2.5em;line-height:1.2}
+.benefit-arc{position:relative;max-width:144px;margin:8px auto}
+.benefit-arc svg{width:100%;display:block}
+.db .benefit-arc strong{position:absolute;bottom:0;width:100%;margin:0;line-height:1;font-size:clamp(1.3rem,2vw,1.8rem)}
+.db-flow{display:flex;flex-direction:column}
+.flow-result:has(.trend){display:flex;flex-direction:column;flex:1}
+.db-flow .trend{flex:1 0 175px}
 .flow-tools h3{margin-right:auto}
 .flow-tools select{font-size:.9rem}
 .flow-tabs{display:flex;background:#f1f4f8;border-radius:30px;padding:4px;width:fit-content;margin:14px 0 0 auto}

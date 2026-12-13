@@ -26,8 +26,22 @@ function dashboardTotals(d){
 function mountDashboard(host,d){
  const {tickets,paid,items,methods,due,amount,admissions,received,sales,pending}=dashboardTotals(d);
  const brl=n=>money(n/100), total=received+admissions;
- const entries=new Set(d.entries.map(e=>e.ticket_id)).size;
- const count=key=>d.benefits.filter(b=>b.benefit===key).length;
+ const present=new Set(d.entries.map(e=>e.ticket_id).filter(id=>id!=null));
+ const entries=present.size;
+ function benefitGauge(key,label,color){
+  const claims=new Set(d.benefits.filter(b=>b.benefit===key&&b.ticket_id!=null).map(b=>b.ticket_id));
+  const delivered=[...claims].filter(id=>present.has(id)).length;
+  const outside=claims.size-delivered;
+  const pct=entries?100*delivered/entries:0;
+  return `<div class="benefit-meter"><b>${label}</b>
+   <div class="benefit-arc"><svg viewBox="0 0 224 115" aria-hidden="true" fill="none" stroke-width="29">
+    <path stroke="#e4eaf2" d="M16 112 A96 96 0 0 1 208 112"/>
+    <path stroke="${color}" pathLength="100" stroke-dasharray="${pct} 101" d="M16 112 A96 96 0 0 1 208 112"/>
+   </svg><strong>${delivered}</strong></div>
+   <span>${entries?'de '+entries+' · '+pct.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'Sem entradas'}</span>
+   ${entries?`<small>${entries-delivered} sem entrega</small>`:''}
+   ${outside?`<small>${outside} fora do gráfico por falta de entrada registrada</small>`:''}</div>`;
+ }
  const sold=tickets.length, capacity=d.tickets.length;
  const door=tickets.filter(t=>t.sale_type==='porta').length;
  const early=tickets.filter(t=>t.sale_type==='antecipado').length;
@@ -53,7 +67,7 @@ function mountDashboard(host,d){
  <div class="gauge-key">${groups.map(([label,n,color])=>`<div style="--tone:${color}">${label}<b>${n}</b></div>`).join('')}</div></div>
  <div class="db-presence"><b>Entradas registradas</b><b>${entries} de ${sold}</b></div>
  <progress aria-label="Entradas registradas" max="${sold||1}" value="${entries}"></progress>
- <small>${count('welcome_kit')} kits entregues · ${count('drink')} bebidas de cortesia</small></article>
+ <div class="benefit-pair">${benefitGauge('welcome_kit','Kits entregues','#e86629')}${benefitGauge('drink','Bebidas de cortesia','#132846')}</div></article>
  <article class="db-flow"></article>
  <article class="db-wide"><h3>Recebimentos por forma de pagamento</h3><small>Convites e consumo</small>
  ${bars([...methods].sort((a,b)=>b[1]-a[1]),total,brl)}</article>
