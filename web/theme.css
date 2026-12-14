@@ -11,7 +11,6 @@
   font-display: swap;
 }
 
-header span { margin-left: auto }
 .appearance { position: relative; margin: 0; flex: none }
 .appearance svg { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); pointer-events: none }
 #theme {
@@ -26,9 +25,9 @@ header :is(a,#theme):focus { outline-color: white; box-shadow: none }
 .brand-bird { flex: none; margin-right: 10px }
 @media(max-width: 640px) {
   header { gap: 6px; padding-inline: 12px }
-  header span, .appearance svg { display: none }
+  .appearance svg { left: 8px; width: 17px }
   header a { font-size: 18px }
-  #theme { padding-inline: 8px; font-size: 13px }
+  #theme { padding-inline: 30px 6px; font-size: 13px }
 }
 
 :root[data-theme="agua"] {
@@ -57,7 +56,6 @@ header :is(a,#theme):focus { outline-color: white; box-shadow: none }
   accent-color: var(--wine);
   & header { background: var(--mast); border-bottom: 2px solid #e2c190; padding-block: 8px }
   & header a { font-weight: 800; letter-spacing: -.035em }
-  & header span { color: #fcecd5 }
   & h1, & h2, & .signed-in #title {
     font: 700 clamp(1.75rem, 3vw, 2rem)/1.1 "Cormorant Garamond", Georgia, serif;
     letter-spacing: -.015em; color: var(--wine);
@@ -149,7 +147,7 @@ main#content:focus:not(:focus-visible) { outline: none; box-shadow: none }
 }
 :root[data-theme="vinho"] {
   & header { border-color:var(--action) }
-  & header span, & .db-main small, & h1, & h2, & .signed-in #title, & .code, & .product-price, & .product-card strong { color:var(--ink) }
+  & .db-main small, & h1, & h2, & .signed-in #title, & .code, & .product-price, & .product-card strong { color:var(--ink) }
   & #nav button[aria-current="page"], & .management button.active, & .flow-tabs button[aria-pressed=true] {
     background:var(--action); color:#faf4f6; border-color:#bd627f;
   }
