@@ -69,6 +69,14 @@ function separateManagement(nav) {
   group.onclick=e=>{const b=e.target.closest('[data-page]');if(b)show(b.dataset.page);};
 }
 
+const cashOrder = new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
+function compareCashTickets(a,b){
+  const left = (a.participant_name || '').trim();
+  const right = (b.participant_name || '').trim();
+  if(Boolean(left)!==Boolean(right)) return left ? -1 : 1;
+  return cashOrder.compare(left,right) || cashOrder.compare(a.code,b.code);
+}
+
 function renderCash(){
   screen.innerHTML=`<h2>Comandas</h2>
     <form id="cash-filters">
@@ -82,7 +90,7 @@ function renderCash(){
       <button type="button" id="reload">Atualizar</button>
     </form>
     <div id="cash-count" role="status"></div>`+
-    data.tickets.filter(t=>!t.available).map(t=>{
+    data.tickets.filter(t=>!t.available).sort(compareCashTickets).map(t=>{
       const cents=Math.round((tabTotal(t.id)-tabPaid(t.id))*100);
       return `<div class="row" data-cents="${cents}">
         <span class="pill">${t.closed?'Fechada':'Aberta'}</span>
