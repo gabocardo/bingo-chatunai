@@ -94,6 +94,25 @@ function mountPreparation(){
 const baseDetail=detail;
 detail=function(id){
  baseDetail(id);
+ for(const button of screen.querySelectorAll('[data-cancel-line]')){
+  button.onclick=()=>{
+   if(operationBusy)return;
+   const item=data.items.find(i=>i.id===button.dataset.cancelLine&&i.ticket_id===id);
+   if(!item)return;
+   const reason=prompt('Motivo do cancelamento de '+item.name+' (até 300 caracteres)')?.trim();
+   if(!reason)return;
+   if(reason.length>300){message('Use até 300 caracteres no motivo.');return;}
+   const ticket=data.tickets.find(t=>t.id===id);
+   if(!confirm('Cancelar '+item.quantity+' × '+item.name+' ('+money(item.quantity*item.price)+') da comanda '+ticket.code+'?\nStatus: '+item.status+'\nMotivo: '+reason+'\nA linha inteira será retirada da cobrança. As seleções em andamento serão limpas.'))return;
+   work(async()=>{
+    await rpc('cancel_tab_item',{p_ticket:id,p_item:item.id,p_reason:reason});
+    await load();
+    detail(id);
+    message('Item cancelado. Saldo atualizado.');
+    focusPurchases();
+   });
+  };
+ }
  const payment=screen.querySelector('#payment');if(payment)mountItemPayment(payment,id);
  const shortcuts=screen.querySelector('.ticket-shortcuts');
  if(!shortcuts)return;
@@ -119,7 +138,12 @@ const boardItemMarkup=itemMarkup;
 itemMarkup=function(i,controls=false){
  const total=Math.round(Number(i.price)*i.quantity*100)/100,paid=Number(i.paid_amount||0);
  const label=i.status==='cancelado'?'Não cobrado':paid>=total?'Pago':'Pendente';
- return boardItemMarkup(i,controls).replace('</strong>','</strong> <span class="item-payment '+(label==='Pago'?'paid':'')+'">'+label+'</span>');
+ let html=boardItemMarkup(i,controls).replace('</strong>','</strong> <span class="item-payment '+(label==='Pago'?'paid':'')+'">'+label+'</span>');
+ html=html.replace(/<button[^>]*data-status="cancelado"[^>]*>Cancelar<\/button>/g,'');
+ if(['caixa','admin'].includes(role)&&paid===0&&i.status!=='cancelado'&&data.tickets.some(t=>t.id===i.ticket_id&&!t.closed&&!t.available)){
+  html=html.replace(/<\/div>$/,()=>'<button type="button" data-cancel-line="'+escapeHtml(i.id)+'" aria-label="Cancelar item '+escapeHtml(i.name)+'">Cancelar item</button></div>');
+ }
+ return html;
 };
 function mountItemPayment(payment,id){
  const items=data.items.filter(i=>i.ticket_id===id&&i.status!=='cancelado'&&Number(i.paid_amount||0)<Number(i.price)*i.quantity);
