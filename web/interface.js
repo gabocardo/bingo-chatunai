@@ -71,10 +71,7 @@ function separateManagement(nav) {
 
 const cashOrder = new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
 function compareCashTickets(a,b){
-  const left = (a.participant_name || '').trim();
-  const right = (b.participant_name || '').trim();
-  if(Boolean(left)!==Boolean(right)) return left ? -1 : 1;
-  return cashOrder.compare(left,right) || cashOrder.compare(a.code,b.code);
+  return cashOrder.compare(a.code,b.code);
 }
 
 function renderCash(){
