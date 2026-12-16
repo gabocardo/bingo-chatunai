@@ -44,6 +44,7 @@ async function refreshTickets(){
   if(data!==previous||token!==session||screen.dataset.view!==view||operationBusy)return;
   data={...data,...fresh,tickets:fresh.tickets.map(t=>({...t,phone:phones[t.id]||'',created_at:t.sold_at||t.created_at}))};
   // Refresh only the lookup list: never replace an open form or its selections.
+  document.querySelector('#order')?.syncDrink?.();
   document.querySelector('#lookup')?.onoperacao?.();
   const status=document.querySelector('#ticket-sync');
   if(status)status.textContent='Convites atualizados às '+new Date().toLocaleTimeString('pt-BR')+' · a cada 5 segundos';

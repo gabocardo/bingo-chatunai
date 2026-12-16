@@ -1,5 +1,7 @@
 #order{border-block:1px solid #e8dada;padding-bottom:20px;margin:20px 0}
 #order h3{font-size:16px;margin:18px 0 10px}
+.courtesy [role=status]{font-size:.86rem;font-weight:700;min-height:44px;display:grid;align-items:center}
+.courtesy button{margin:0;min-height:44px;padding:6px;font-size:.85rem}
 .catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(154px,1fr));gap:10px}
 .product-card{display:flex;flex-direction:column;gap:5px;border:1px solid #ddcece;border-radius:12px;padding:15px 12px;min-width:0}
 .product-card.chosen{background:#fff7f7;border-color:#800000}
