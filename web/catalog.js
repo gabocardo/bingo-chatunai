@@ -25,6 +25,59 @@ function mountCatalog(form, ticketId, products) {
     <label hidden data-table>Número da mesa<input name="tableNumber" type="number" min="1" max="9999" step="1" inputmode="numeric"></label><div class="basket-lines"></div><p class="basket-total" aria-live="polite"></p>
     <button class="send-cart" type="submit">Lançar na comanda</button></div>`;
 
+  let grid = form.querySelector('.catalog-grid');
+  if(!grid){
+    grid=document.createElement('div');
+    grid.className='catalog-grid';
+    form.querySelector('.basket').before(grid);
+    form.querySelector('.basket').hidden=true;
+  }
+  if(grid){
+    const card=document.createElement('article');
+    card.className='product-card courtesy';
+    card.innerHTML='<strong>Bebida de cortesia</strong><small>1 por comanda</small><span class="product-price">'+money(0)+'</span><div role="status"></div>';
+    const slot=card.lastElementChild;
+    let claiming=false;
+    form.syncDrink=()=>{
+      const current=data.tickets.find(t=>t.id===ticketId);
+      const claimed=data.benefits.find(b=>b.ticket_id===ticketId&&b.benefit==='drink');
+      if(claimed || !current?.paid || current.closed){
+        slot.textContent=claimed?'Já entregue':current?.closed?'Comanda fechada':'Convite não pago';
+        const status=screen.querySelector('[data-drink-status]');
+        if(claimed&&status)status.textContent='Entregue em '+date(claimed.claimed_at);
+        return;
+      }
+      if(slot.querySelector('button')||claiming)return;
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent='Lançar cortesia';
+      button.onclick=async()=>{
+        if(claiming||busy||operationBusy||!confirm('Confirmar a entrega de 1 bebida de cortesia na comanda '+ticket.code+'? A entrega será registrada agora, sem cobrança.'))return;
+        claiming=true;
+        slot.textContent='Registrando…';
+        render();
+        try{
+          const result=await rpc('reception_action',{p_ticket:ticketId,p_action:'benefit',p_value:'drink'});
+          if(!data||!form.isConnected)return;
+          if(!data.benefits.some(b=>b.ticket_id===ticketId&&b.benefit==='drink')){
+            data.benefits.push({ticket_id:ticketId,benefit:'drink',claimed_at:result.at||new Date().toISOString()});
+          }
+          slot.textContent=result.at?'Já retirada anteriormente':'Entrega confirmada';
+          const status=screen.querySelector('[data-drink-status]');
+          if(status)status.textContent='Já entregue';
+        }catch(error){
+          slot.textContent=error.definitive?error.message:'Envio sem confirmação. Atualize a comanda antes de entregar.';
+          message(slot.textContent);
+        }finally{
+          claiming=false;
+          if(form.isConnected)render();
+        }
+      };
+      slot.replaceChildren(button);
+    };
+    grid.append(card);
+    form.syncDrink();
+  }
   const currentLines = () => submitted?.lines || Array.from(quantities, ([product_id, quantity]) => ({
     product_id, quantity, price: Number(catalog.get(product_id).price), ...(catalog.get(product_id).sector==="cozinha" && form.elements.tableNumber.value ? {table_number:Number(form.elements.tableNumber.value)} : {})
   }));
