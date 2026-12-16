@@ -1,7 +1,7 @@
 'use strict';
 const profiles={admin:'Administração',entrada:'Portaria',caixa:'Caixa',cozinha:'Cozinha',alimentos:'Alimentos',cartelas:'Cartelas'};
 async function mountStaff(){
-  screen.innerHTML='<section id="staff"><h2>Equipe</h2><a href="guia.html" target="_blank" rel="noopener">Guia do evento ↗</a><p>Portaria também recebe pagamentos. Administração pode mudar acessos.</p><label>Buscar por e-mail<input type="search"></label><button class="secondary">Atualizar</button><p role="status">Carregando contas…</p><div></div></section>';
+  screen.innerHTML='<section id="staff"><h2>Equipe</h2><p>Portaria também recebe pagamentos. Administração pode mudar acessos.</p><label>Buscar por e-mail<input type="search"></label><button class="secondary">Atualizar</button><p role="status">Carregando contas…</p><div></div></section>';
   const panel=screen.firstElementChild, search=panel.querySelector('input'), list=panel.lastElementChild, status=panel.querySelector('p[role]');
   panel.querySelector('button').onclick=mountStaff;
   let users;
