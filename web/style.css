@@ -101,3 +101,10 @@ input,select{border-color:#88777f;border-radius:8px;background:white;color:var(-
 .benefits-details>summary{padding:14px;min-height:48px;cursor:pointer;font-weight:700}
 .benefits-details>summary h2{display:inline;font-size:1rem;margin:0}
 .benefits-details[open]>.benefits-grid{margin-top:14px}
+#staff fieldset{min-width:0;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin:1rem 0;padding:1rem;border:1px solid #909090;border-radius:12px}
+#staff fieldset[hidden]{display:none}
+#staff legend{overflow-wrap:anywhere;font-weight:bold}
+#staff strong{margin-right:auto}
+#staff select{width:auto;max-width:100%}
+#staff input{max-width:28rem}
+#staff a{color:inherit;text-decoration:underline}

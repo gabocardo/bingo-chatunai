@@ -1,0 +1,28 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Nova senha · Bingo Chatunai</title>
+<link rel="stylesheet" href="style.css"><script src="config.js"></script>
+<main><section class="panel"><h1>Nova senha</h1><p role="status">Link inválido. Solicite outro na tela de entrada.</p>
+<form hidden><label>Nova senha (mínimo 12 caracteres)<input type="password" autocomplete="new-password" required minlength="12"></label>
+<label>Repita a senha<input type="password" autocomplete="new-password" required></label><button>Salvar senha</button></form><a href="./">Voltar para entrar</a></section></main>
+<script>
+const params=new URLSearchParams(location.hash.slice(1));
+history.replaceState(null,'',location.pathname);
+const form=document.querySelector('form'),statusText=document.querySelector('p');
+if(params.get('type')==='recovery'&&params.get('access_token')){
+ form.hidden=false;
+ statusText.textContent='Escolha uma senha individual.';
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const [first,second,button]=form.elements;
+  if(first.value!==second.value){statusText.textContent='As senhas não coincidem.';return;}
+  button.disabled=true;
+  try{
+   const config=window.BINGO_CONFIG;
+   const result=await fetch(config.url+'/auth/v1/user',{method:'PUT',headers:{apikey:config.publishableKey,Authorization:'Bearer '+params.get('access_token'),'Content-Type':'application/json'},body:JSON.stringify({password:first.value}),signal:AbortSignal.timeout(20000)});
+   if(!result.ok)throw Error();
+   form.reset();form.hidden=true;params.delete('access_token');
+   statusText.textContent='Senha atualizada. Entre com sua nova senha.';
+  }catch{statusText.textContent='Confira sua conexão e use uma senha nova. Se o link expirou, solicite outro.';}
+  finally{button.disabled=false;}
+ };
+}
+</script></html>

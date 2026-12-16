@@ -1,5 +1,6 @@
 'use strict';
 const navPaths = {
+  'Equipe':'M16 21v-2a6 6 0 0 0-12 0v2 M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M19 6v6m-3-3h6',
   'Buscar convite':'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
   'Vender convites':'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M15 8v2m0 4v2',
   'Resumo':'M3 3v18h18 M7 16v-4m5 4V6m5 10V9',
@@ -62,7 +63,12 @@ function separateManagement(nav) {
   group.innerHTML='<summary>Gestão do evento</summary><div></div>';
   document.querySelector('.management')?.remove();
   nav.after(group);
-  for(const label of ['Resumo','Produtos']){
+  const team=document.createElement('button');
+  team.type='button';
+  team.dataset.page=team.textContent='Equipe';
+  decorateNav(team,'Usuários e acessos');
+  nav.append(team);
+  for(const label of ['Resumo','Produtos','Equipe']){
     const button=nav.querySelector('[data-page="'+label+'"]');
     if(button)group.lastElementChild.append(button);
   }
