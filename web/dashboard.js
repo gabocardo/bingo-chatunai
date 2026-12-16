@@ -72,7 +72,7 @@ function mountDashboard(host,d){
  <article class="db-wide"><h3>Recebimentos por forma de pagamento</h3><small>Convites e consumo</small>
  ${bars([...methods].sort((a,b)=>b[1]-a[1]),total,brl)}</article>
  <article class="db-wide"><h3>Pedidos válidos</h3><strong>${new Set(items.map(i=>i.order_id||i.id)).size}</strong>
- <small>${items.reduce((s,i)=>s+i.quantity,0)} unidades vendidas · ${items.filter(i=>i.sector==='cartelas').reduce((s,i)=>s+i.quantity,0)} cartelas adicionais</small>
+ <small>${items.filter(i=>!i.courtesy).reduce((s,i)=>s+i.quantity,0)} unidades vendidas · ${items.filter(i=>i.sector==='cartelas').reduce((s,i)=>s+i.quantity,0)} cartelas adicionais</small>
  <label>Comparar vendas por<select id="db-unit"><option value="value">Valor vendido</option><option value="qty">Unidades vendidas</option></select></label></article>
  <article class="db-wide"><h3>Produtos mais vendidos</h3><div id="db-products"></div></article>
  <article class="db-wide"><h3>Vendas por atendente</h3><small>Quem lançou os itens na comanda</small><div id="db-team"></div></article>
@@ -84,6 +84,7 @@ function mountDashboard(host,d){
  function rank(key,id){
   const groups=new Map();
   for(const i of items){
+   if(i.courtesy)continue;
    const name=i[key]||'Sem identificação';
    groups.set(name,(groups.get(name)||0)+(unit.value==='qty'?i.quantity:amount(i)));
   }
@@ -115,7 +116,7 @@ function mountFlow(panel,d,items,tickets,amount,brl){
  const metrics=[
   ['Pedidos',unique(items,'order_id'),'created_at'],
   ['Entradas',unique(d.entries,'ticket_id'),'entered_at'],
-  ['Unidades vendidas',items,'created_at',i=>i.quantity],
+  ['Unidades vendidas',items.filter(i=>!i.courtesy),'created_at',i=>i.quantity],
   ['Valor dos pedidos',items,'created_at',amount,brl],
   ['Recebimentos de consumo',d.payments,'created_at',p=>Math.round(p.amount*100),brl],
   ['Convites na porta',tickets.filter(t=>t.sale_type==='porta'),'sold_at'],

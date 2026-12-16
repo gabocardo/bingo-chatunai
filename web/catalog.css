@@ -21,3 +21,12 @@
 .stepper button,.stepper button:first-child{min-width:44px;min-height:44px}
 .qr-ticket summary{min-height:44px}
 @media(max-width:380px){.catalog-grid{grid-template-columns:1fr}}
+
+.drink-picker{padding:16px;margin-top:16px;border:1px solid var(--edge);border-radius:14px;background:var(--sub);color:var(--fg)}
+.drink-picker>div:first-child,.drink-options:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.drink-picker span,.drink-picker small{font-size:.87rem}
+.drink-options:not([hidden]){justify-content:start;margin:12px 0}
+html body #order button[data-drink]{flex:1 0 auto;margin:0;padding:8px 12px;width:auto;min-height:44px;border-radius:12px}
+html body #order button[data-drink][aria-pressed=false]{background:var(--pop);color:var(--fg);border:1px solid var(--field,#989898)}
+button[data-drink][aria-pressed=true]::before{content:'✓  '}
+.drink-tag{display:inline-block;background:#d4f5e8;color:#0e5642;border-radius:6px;padding:3px 8px;font-weight:800;font-size:.84rem}

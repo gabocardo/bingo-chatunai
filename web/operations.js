@@ -119,7 +119,7 @@ detail=function(id){
  refresh.setAttribute('aria-label','Atualizar pedidos, pagamentos e saldo da comanda');
  refresh.onclick=async()=>{
   if(operationBusy)return;
-  const hasDraft=Array.from(screen.querySelectorAll('#order output')).some(el=>Number(el.textContent)>0)||!!screen.querySelector('#payment input:checked');
+  const hasDraft=!!screen.querySelector('[data-drink][aria-pressed=true]')||Array.from(screen.querySelectorAll('#order output')).some(el=>Number(el.textContent)>0)||!!screen.querySelector('#payment input:checked');
   if(hasDraft&&!await ask('Descartar seleções?', 'Atualizar a comanda? As seleções ainda não confirmadas serão limpas. Pedidos e pagamentos já registrados serão mantidos.','Atualizar'))return;
   return work(async()=>{
    refresh.textContent='Atualizando…';
@@ -135,6 +135,7 @@ detail=function(id){
 const boardItemMarkup=itemMarkup;
 itemMarkup=function(i,controls=false){
  const total=Math.round(Number(i.price)*i.quantity*100)/100,paid=Number(i.paid_amount||0);
+ if(i.courtesy)return boardItemMarkup(i,false);
  const label=i.status==='cancelado'?'Não cobrado':paid>=total?'Pago':'Pendente';
  let html=boardItemMarkup(i,controls).replace('</strong>','</strong> <span class="item-payment '+(label==='Pago'?'paid':'')+'">'+label+'</span>');
  html=html.replace(/<button[^>]*data-status="cancelado"[^>]*>Cancelar<\/button>/g,'');

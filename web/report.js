@@ -48,7 +48,7 @@ function mountReport(host, data) {
       const amount = view === 'payments' ? record.amount : record.price * (items ? record.quantity : 1);
       cents += Math.round(amount * 100);
       const type=record.sale_type==='porta'?'Na porta':record.sale_type==='antecipado'?'Antecipado':'Não registrado';
-      const info=items ? [record.sector,record.name,record.quantity,number.format(record.price),record.table_number,record.operator_name,record.status] :
+      const info=items ? [record.sector,record.name+(record.courtesy?' (cortesia)':''),record.quantity,number.format(record.price),record.table_number,record.operator_name,record.status] :
         view==='tickets' ? [type,method,entries.has(record.id)?'Sim':'Não'] : [method];
       rows.push([key,clock.format(when),ticket?.code,ticket?.participant_name,...info,
         ticket ? (ticket.closed?'Fechada':'Aberta') : '',number.format(amount)].map(v=>String(v??'')));

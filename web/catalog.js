@@ -25,70 +25,46 @@ function mountCatalog(form, ticketId, products) {
     <label hidden data-table>Número da mesa<input name="tableNumber" type="number" min="1" max="9999" step="1" inputmode="numeric"></label><div class="basket-lines"></div><p class="basket-total" aria-live="polite"></p>
     <button class="send-cart" type="submit">Lançar na comanda</button></div>`;
 
-  let grid = form.querySelector('.catalog-grid');
-  if(!grid){
-    grid=document.createElement('div');
-    grid.className='catalog-grid';
-    form.querySelector('.basket').before(grid);
-    form.querySelector('.basket').hidden=true;
+  const drinks=products.filter(p=>p.courtesy_eligible&&p.sector==='cozinha').sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  const box=document.createElement('section');
+  box.className='drink-picker';
+  box.innerHTML='<div><strong>Bebida de cortesia</strong><span>1 por comanda · R$ 0,00</span></div><div class="drink-options"></div><small role="status"></small>';
+  if(drinks.length)form.querySelector('.basket').before(box);
+  let choice=submitted?.lines.find(l=>l.courtesy)?.product_id||'';
+  for(const product of drinks){
+    const b=document.createElement('button');
+    b.type='button';b.dataset.drink=product.id;b.textContent=product.name;
+    b.onclick=()=>{if(!busy&&!submitted){choice=choice===product.id?'':product.id;render();}};
+    box.querySelector('.drink-options').append(b);
   }
-  if(grid){
-    const card=document.createElement('article');
-    card.className='product-card courtesy';
-    card.innerHTML='<strong>Bebida de cortesia</strong><small>1 por comanda</small><span class="product-price">'+money(0)+'</span><div role="status"></div>';
-    const slot=card.lastElementChild;
-    let claiming=false;
-    form.syncDrink=()=>{
-      const current=data.tickets.find(t=>t.id===ticketId);
-      const claimed=data.benefits.find(b=>b.ticket_id===ticketId&&b.benefit==='drink');
-      if(claimed || !current?.paid || current.closed){
-        slot.textContent=claimed?'Já entregue':current?.closed?'Comanda fechada':'Convite não pago';
-        const status=screen.querySelector('[data-drink-status]');
-        if(claimed&&status)status.textContent='Entregue em '+date(claimed.claimed_at);
-        return;
-      }
-      if(slot.querySelector('button')||claiming)return;
-      const button=document.createElement('button');
-      button.type='button';
-      button.textContent='Lançar cortesia';
-      button.onclick=async()=>{
-        if(claiming||busy||operationBusy)return;
-        claiming=true;
-        slot.textContent='Registrando…';
-        render();
-        try{
-          const result=await rpc('reception_action',{p_ticket:ticketId,p_action:'benefit',p_value:'drink'});
-          if(!data||!form.isConnected)return;
-          if(!data.benefits.some(b=>b.ticket_id===ticketId&&b.benefit==='drink')){
-            data.benefits.push({ticket_id:ticketId,benefit:'drink',claimed_at:result.at||new Date().toISOString()});
-          }
-          slot.textContent=result.at?'Já retirada anteriormente':'Entrega confirmada';
-          const status=screen.querySelector('[data-drink-status]');
-          if(status)status.textContent='Já entregue';
-        }catch(error){
-          slot.textContent=error.definitive?error.message:'Envio sem confirmação. Atualize a comanda antes de entregar.';
-          message(slot.textContent,result.at?'warn':'success');
-        }finally{
-          claiming=false;
-          if(form.isConnected)render();
-        }
-      };
-      slot.replaceChildren(button);
-    };
-    grid.append(card);
-    form.syncDrink();
-  }
-  const currentLines = () => submitted?.lines || Array.from(quantities, ([product_id, quantity]) => ({
-    product_id, quantity, price: Number(catalog.get(product_id).price), ...(catalog.get(product_id).sector==="cozinha" && form.elements.tableNumber.value ? {table_number:Number(form.elements.tableNumber.value)} : {})
-  }));
+  const currentLines=()=>{
+    if(submitted)return submitted.lines;
+    const table=form.elements.tableNumber.value;
+    const lines=Array.from(quantities,([product_id,quantity])=>({product_id,quantity,price:Number(catalog.get(product_id).price),
+      ...(catalog.get(product_id).sector==='cozinha'&&table?{table_number:Number(table)}:{})}));
+    if(choice)lines.push({product_id:choice,quantity:1,price:0,courtesy:true,...(table?{table_number:Number(table)}:{})});
+    return lines;
+  };
+  form.syncDrink=()=>{
+    const claimed=data.benefits.some(b=>b.ticket_id===ticketId&&b.benefit==='drink');
+    const sent=data.items.find(i=>i.ticket_id===ticketId&&i.courtesy&&i.status!=='cancelado');
+    const locked=claimed||sent||!ticket.paid||ticket.closed;
+    box.querySelector('.drink-options').hidden=!!locked&&!choice;
+    box.querySelector('small').textContent=claimed?'Já entregue':sent?'Enviada à cozinha · '+sent.name:locked?'Indisponível':choice?'Toque novamente para retirar do pedido.':'Escolha uma bebida para enviar à cozinha.';
+    for(const b of box.querySelectorAll('button')){
+      b.disabled=busy||!!submitted;
+      b.setAttribute('aria-pressed',String(b.dataset.drink===choice));
+    }
+  };
   function render() {
+    form.syncDrink();
     const lines = currentLines();
     const hasFood=lines.some(line=>catalog.get(line.product_id)?.sector==="cozinha");
     form.querySelector('[data-table]').hidden=!hasFood;
     form.elements.tableNumber.disabled=!hasFood || !!submitted;
     if(submitted)form.elements.tableNumber.value=lines.find(line=>line.table_number)?.table_number ?? '';
     for (const card of form.querySelectorAll('[data-card]')) {
-      const count = lines.find(line => line.product_id === card.dataset.card)?.quantity || 0;
+      const count = lines.find(line => !line.courtesy && line.product_id === card.dataset.card)?.quantity || 0;
       card.classList.toggle('chosen', count > 0);
       card.querySelector('output').textContent = count;
       for (const button of card.querySelectorAll('[data-change]')) {
@@ -96,7 +72,7 @@ function mountCatalog(form, ticketId, products) {
       }
     }
     form.querySelector('.basket-lines').innerHTML = lines.map(line =>
-      `<div>${line.quantity} × ${escapeHtml(catalog.get(line.product_id)?.name || 'Produto')} <span>${money(line.price * line.quantity)}</span></div>`
+      `<div>${line.quantity} × ${escapeHtml(catalog.get(line.product_id)?.name || 'Produto')}${line.courtesy?' · Cortesia':''} <span>${money(line.price * line.quantity)}</span></div>`
     ).join('');
     form.querySelector('.basket-total').textContent = lines.length ? 'Total do pedido: ' + money(lines.reduce((sum,line) => sum + Math.round(line.price * 100) * line.quantity, 0) / 100) : 'Nenhum item selecionado.';
     const send = form.querySelector('.send-cart');
@@ -119,20 +95,22 @@ function mountCatalog(form, ticketId, products) {
     busy = true;
     render();
     try {
-      const receipt = await rpc('submit_cart',{p_request:submitted.id,p_ticket:ticketId,p_lines:submitted.lines});
+      const receipt = await rpc(submitted.lines.some(l=>l.courtesy)?'submit_with_drink':'submit_cart',{p_request:submitted.id,p_ticket:ticketId,p_lines:submitted.lines});
       sessionStorage.removeItem(storageKey);
       submitted = null;
-      quantities.clear();
+      quantities.clear();choice='';
       message('Pedido lançado com sucesso.','success');
       await load();
       if (selected === ticketId && form.isConnected) detail(ticketId);
     } catch (error) {
+      const saved=!submitted;
       if (error.definitive && submitted) {
-        for (const line of submitted.lines) if (catalog.has(line.product_id)) quantities.set(line.product_id,line.quantity);
+        for (const line of submitted.lines) if (!line.courtesy&&catalog.has(line.product_id)) quantities.set(line.product_id,line.quantity);
         submitted = null;
         sessionStorage.removeItem(storageKey);
       }
-      message(submitted ? 'Envio sem confirmação. Use “Conferir envio anterior” antes de repetir.' : error.message);
+      if(saved)message('Pedido registrado. Atualize a comanda para conferir.','warn');
+      else message(submitted ? 'Envio sem confirmação. Use “Conferir envio anterior” antes de repetir.' : error.message);
     } finally {
       busy = false;
       if (form.isConnected) render();
