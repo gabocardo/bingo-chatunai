@@ -52,7 +52,7 @@ function mountCatalog(form, ticketId, products) {
       button.type='button';
       button.textContent='Lançar cortesia';
       button.onclick=async()=>{
-        if(claiming||busy||operationBusy||!confirm('Confirmar a entrega de 1 bebida de cortesia na comanda '+ticket.code+'? A entrega será registrada agora, sem cobrança.'))return;
+        if(claiming||busy||operationBusy)return;
         claiming=true;
         slot.textContent='Registrando…';
         render();
@@ -67,7 +67,7 @@ function mountCatalog(form, ticketId, products) {
           if(status)status.textContent='Já entregue';
         }catch(error){
           slot.textContent=error.definitive?error.message:'Envio sem confirmação. Atualize a comanda antes de entregar.';
-          message(slot.textContent);
+          message(slot.textContent,result.at?'warn':'success');
         }finally{
           claiming=false;
           if(form.isConnected)render();
@@ -123,7 +123,7 @@ function mountCatalog(form, ticketId, products) {
       sessionStorage.removeItem(storageKey);
       submitted = null;
       quantities.clear();
-      message('Pedido lançado na comanda ' + ticket.code + ': ' + money(receipt.total));
+      message('Pedido lançado com sucesso.','success');
       await load();
       if (selected === ticketId && form.isConnected) detail(ticketId);
     } catch (error) {

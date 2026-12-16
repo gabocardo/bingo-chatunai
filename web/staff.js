@@ -36,12 +36,12 @@ async function mountStaff(){
       b.onclick=async()=>{
         const next=value();
         if(next===''||next===u.role){status.textContent='Escolha um perfil diferente.';return;}
-        if(!confirm(u.email+'\n'+current+' → '+(profiles[next]||'Sem acesso')+'\n'+(next==='admin'?'Controle total da equipe e do financeiro. ':'')+'Confirmar alteração?'))return;
+        if(!await ask(next?'Alterar perfil?':'Revogar acesso?',u.email+'\n'+current+' → '+(profiles[next]||'Sem acesso')+'\n'+(next==='admin'?'Controle total da equipe e do financeiro. ':''),next?'Salvar perfil':'Revogar acesso'))return;
         row.disabled=true;
         try{
           await rpc('staff_change',{p_user:u.id,p_before:u.role,p_role:next});
           if(panel.isConnected){message('Acesso atualizado. Peça à pessoa para entrar novamente.');mountStaff();}
-        }catch(e){row.disabled=false;alert(e.message+' Atualize a lista antes de repetir.');}
+        }catch(e){row.disabled=false;message(e.message+' Atualize a lista antes de repetir.','error');}
       };
       row.append(b);
     };

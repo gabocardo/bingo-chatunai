@@ -30,8 +30,7 @@ itemMarkup=function(i,controls=false){
 let operationBusy=false,boardRefreshing=false;
 const originalWork=work;
 work=async function(fn){operationBusy=true;try{return await originalWork(fn);}finally{operationBusy=false;screen.querySelectorAll('[data-unavailable]').forEach(b=>b.disabled=true);}};
-const originalBindItems=bindItems;
-bindItems=function(){originalBindItems();for(const b of screen.querySelectorAll('[data-status="cancelado"]')){const handler=b.onclick;b.onclick=()=>{if(confirm('Cancelar este pedido? O registro continuará no histórico.'))handler();};}};
+
 const BOARD_POLL_MS=10000,BOARD_POLL_LABEL='a cada 10 segundos';
 const TICKET_POLL_MS=5000;
 let ticketRefreshing=false;
@@ -96,20 +95,18 @@ const baseDetail=detail;
 detail=function(id){
  baseDetail(id);
  for(const button of screen.querySelectorAll('[data-cancel-line]')){
-  button.onclick=()=>{
+  button.onclick=async()=>{
    if(operationBusy)return;
    const item=data.items.find(i=>i.id===button.dataset.cancelLine&&i.ticket_id===id);
    if(!item)return;
-   const reason=prompt('Motivo do cancelamento de '+item.name+' (até 300 caracteres)')?.trim();
-   if(!reason)return;
-   if(reason.length>300){message('Use até 300 caracteres no motivo.');return;}
    const ticket=data.tickets.find(t=>t.id===id);
-   if(!confirm('Cancelar '+item.quantity+' × '+item.name+' ('+money(item.quantity*item.price)+') da comanda '+ticket.code+'?\nStatus: '+item.status+'\nMotivo: '+reason+'\nA linha inteira será retirada da cobrança. As seleções em andamento serão limpas.'))return;
+   const reason=await ask('Cancelar item?', 'Comanda '+ticket.code+' · '+item.status+'\n'+item.quantity+' × '+item.name+' · '+money(item.quantity*item.price)+'\nA linha inteira sairá da cobrança e as seleções serão limpas.','Cancelar item',{reason:true});
+   if(!reason)return;
    work(async()=>{
     await rpc('cancel_tab_item',{p_ticket:id,p_item:item.id,p_reason:reason});
     await load();
     detail(id);
-    message('Item cancelado. Saldo atualizado.');
+    message('Item cancelado. Saldo atualizado.','success');
     focusPurchases();
    });
   };
@@ -120,10 +117,10 @@ detail=function(id){
  const refresh=document.createElement('button');
  refresh.type='button';refresh.textContent='Atualizar comanda';
  refresh.setAttribute('aria-label','Atualizar pedidos, pagamentos e saldo da comanda');
- refresh.onclick=()=>{
+ refresh.onclick=async()=>{
   if(operationBusy)return;
   const hasDraft=Array.from(screen.querySelectorAll('#order output')).some(el=>Number(el.textContent)>0)||!!screen.querySelector('#payment input:checked');
-  if(hasDraft&&!confirm('Atualizar a comanda? As seleções ainda não confirmadas serão limpas. Pedidos e pagamentos já registrados serão mantidos.'))return;
+  if(hasDraft&&!await ask('Descartar seleções?', 'Atualizar a comanda? As seleções ainda não confirmadas serão limpas. Pedidos e pagamentos já registrados serão mantidos.','Atualizar'))return;
   return work(async()=>{
    refresh.textContent='Atualizando…';
    try{
@@ -184,10 +181,12 @@ function mountItemPayment(payment,id){
    }catch(e){message('Não foi possível conferir a comanda. Nenhum pagamento foi enviado. '+e.message);return;}
    finally{busy=false;if(payment.isConnected)render();}
   }
-  if(!pending){if(!close&&!selectedItems().length)return;const amount=close?full:total();const method=payment.elements.method.value;const question=close?'Confirmar o recebimento de '+money(amount)+' por '+method+' e encerrar esta comanda?':'Confirmar o recebimento de '+money(amount)+' por '+method+' pelos itens selecionados? A comanda continuará aberta.';if(!confirm(question))return;
+  if(!pending){if(!close&&!selectedItems().length)return;const amount=close?full:total();const method=payment.elements.method.value;const ticket=data.tickets.find(t=>t.id===id);
+   const accepted=await ask('Confirmar pagamento?', 'Comanda '+ticket.code+' · '+(ticket.participant_name||'Sem nome')+(close?'\nA comanda será encerrada.':'\nA comanda continuará aberta.'),'Confirmar pagamento',{amount:money(amount),method});
+   if(!accepted||!payment.isConnected||selected!==id)return;
    pending={p_request:crypto.randomUUID(),p_ticket:id,p_items:close?[]:selectedItems(),p_method:payment.elements.method.value,p_close:close,p_expected:close?full:total()};sessionStorage.setItem(key,JSON.stringify(pending));}
   busy=true;render();
-  try{const response=await rpc('settle_items',pending);sessionStorage.removeItem(key);pending=null;await load();if(selected===id){detail(id);focusPurchases();}message(response.message);}
+  try{const response=await rpc('settle_items',pending);sessionStorage.removeItem(key);pending=null;await load();if(selected===id){detail(id);focusPurchases();}message(response.message,'success');}
   catch(e){if(e.definitive){pending=null;sessionStorage.removeItem(key);}message(e.message);}
   finally{busy=false;if(payment.isConnected)render();}
  }

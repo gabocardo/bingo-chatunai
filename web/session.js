@@ -1,3 +1,4 @@
+let sessionUser;
 let refreshToken = null;
 let tokenExpiresAt = 0;
 let refreshing = null;
@@ -6,10 +7,13 @@ let sessionVersion = 0;
 function acceptSession(auth) {
   token = auth.access_token;
   refreshToken = auth.refresh_token || null;
-  tokenExpiresAt = Date.now() + Number(auth.expires_in || 3600) * 1000;
+  tokenExpiresAt = auth.expires_at ? auth.expires_at*1000 : Date.now()+Number(auth.expires_in||3600)*1000;
+  sessionUser=auth.user||sessionUser;
+  try{sessionStorage.setItem('bingo.auth',JSON.stringify({user:{id:sessionUser.id,email:sessionUser.email},access_token:token,refresh_token:refreshToken,expires_at:tokenExpiresAt/1000}));}catch{}
 }
 function clearSession() {
   sessionVersion++;
+  sessionUser=null;try{sessionStorage.removeItem('bingo.auth');}catch{}
   token = null;
   refreshToken = null;
   tokenExpiresAt = 0;
@@ -48,3 +52,9 @@ setInterval(() => {
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible') ensureSession().catch(()=>{});
 });
+
+// Optional device verification before restoring a valid session. Never store a PIN.
+async function unlockDeviceSession(userId){
+  const verifier=window.bingoDeviceVerifier;
+  return verifier ? (await verifier.verify(userId))===true : true;
+}
