@@ -1,7 +1,7 @@
 'use strict';
 function dashboardTotals(d){
  const tickets=d.tickets.filter(t=>!t.available), paid=tickets.filter(t=>t.paid);
- const items=d.items.filter(i=>i.status!=='cancelado');
+ const items=d.items.filter(i=>!i.volunteer&&i.status!=='cancelado');
  const cents=n=>Math.round(Number(n)*100);
  const amount=i=>cents(i.price)*i.quantity;
  const sum=(rows,value)=>rows.reduce((s,r)=>s+value(r),0);

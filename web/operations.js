@@ -15,6 +15,7 @@ function renderBoard(){
   screen.innerHTML='<h2>Pedidos</h2><p id="board-sync" role="status">Atualização automática '+BOARD_POLL_LABEL+'</p><div class="order-board">'+[
     ['recebido','Lista de pedidos'],['em preparo','Em preparo'],['pronto','Prontos'],['entregue','Entregues']
   ].map(([status,title])=>{const group=items.filter(i=>i.status===status);if(status==='recebido')group.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||a.id.localeCompare(b.id));return '<section class="board-column" data-status="'+status+'"><h3>'+title+' <span>'+group.length+'</span></h3>'+group.map(i=>boardItemCard(i)).join('')+(group.length?'':'<p class="muted">Nenhum pedido</p>')+'</section>';}).join('')+'</div><details class="cancelled-orders"><summary>Pedidos cancelados ('+items.filter(i=>i.status==='cancelado').length+')</summary>'+items.filter(i=>i.status==='cancelado').map(i=>boardItemCard(i)).join('')+'</details>';
+  if(modern())prepareBoard(items);
   bindItems();
   updateOrderAges();
   if(focused)Array.from(screen.querySelectorAll('[data-item]')).find(b=>b.dataset.item===focused.id&&b.dataset.status===focused.status)?.focus({preventScroll:true});
@@ -61,7 +62,7 @@ setInterval(async()=>{
  const requestedData=data,requestedToken=token;
  try{
   // Consulta leve: só itens da cozinha e os convites citados neles (antes: todas as tabelas).
-  const fresh=await rpc('board_list');
+  const fresh=await kitchenBoard();
   if(screen.dataset.view==='Pedidos'&&!operationBusy&&data===requestedData&&token===requestedToken){
    const current=data.items.filter(i=>i.sector==='cozinha').sort(byId);
    const incoming=[...fresh.items].sort(byId);
@@ -73,12 +74,12 @@ setInterval(async()=>{
     else if(known.participant_name!==t.participant_name||known.closed!==t.closed){known.participant_name=t.participant_name;known.closed=t.closed;ticketChanged=true;}
    }
    data.items=[...data.items.filter(i=>i.sector!=='cozinha'),...fresh.items];
-   if(changed||ticketChanged)renderBoard();
+   if(changed||ticketChanged)renderBoard();screen.querySelector('.board-problem')?.remove();
    const status=screen.querySelector('#board-sync');
    if(status)status.textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR')+' · '+BOARD_POLL_LABEL;
   }
  }
- catch{const status=screen.querySelector('#board-sync');if(status)status.textContent='Sem atualização. Tentando reconectar…';}
+ catch{if(modern()&&screen.dataset.view==='Pedidos'&&!screen.querySelector('.board-problem'))screen.insertAdjacentHTML('afterbegin','<p class="board-problem" role="alert">Sem atualização. Tentando reconectar…</p>');const status=screen.querySelector('#board-sync');if(status)status.textContent='Sem atualização. Tentando reconectar…';}
  finally{boardRefreshing=false;}
 },BOARD_POLL_MS);
 function mountPreparation(){
@@ -204,6 +205,7 @@ function canCancelBoardItem(item,ticket){
  return (['recebido','em preparo'].includes(item.status)||(item.status==='pronto'&&item.requires_preparation===false))&&!ticket?.closed&&!Number(item.paid_amount||0);
 }
 function boardItemCard(item){
+ if(modern())return kitchenCard(item);
  const active=['recebido','em preparo','pronto'].includes(item.status);
  const ticket=data.tickets.find(t=>t.id===item.ticket_id);
  const actions=[
@@ -225,6 +227,7 @@ function orderAge(item,now=Date.now()){
 function updateOrderAges(){
  if(!data)return;
  const now=Date.now();
+ const late=document.querySelector('.late-pill');if(modern()&&late)late.textContent=data.items.filter(i=>i.sector==='cozinha'&&orderAge(i,now)?.level==='late').length+' em atraso';
  for(const card of screen.querySelectorAll('[data-board-item]')){
   const item=data.items.find(i=>i.id===card.dataset.boardItem);
   const age=item?orderAge(item,now):null;
@@ -233,6 +236,7 @@ function updateOrderAges(){
   const warning=card.querySelector('.order-warning');
   if(warning)warning.hidden=age?.level!=='late';
   const label=card.querySelector('.order-wait');
+  if(label&&modern()){label.hidden=false;label.textContent=(age?.level==='late'?'Atrasado · ':age?'Espera · ':'')+Math.max(0,Math.floor((now-Date.parse(item.created_at))/60000))+' min';continue;}
   if(label){label.hidden=!age;label.textContent=age?'Aguardando entrega há '+age.minutes+' min':'';}
  }
 }

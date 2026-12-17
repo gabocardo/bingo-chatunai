@@ -37,6 +37,7 @@ function mountReport(host, data) {
     rows = [];
     cents = 0;
     for (const record of data[view]) {
+      if(record.volunteer)continue;
       if(view==='tickets' && record.available)continue;
       const when = new Date(view==='tickets' ? record.sold_at || record.created_at : record.created_at);
       const key = day.format(when);

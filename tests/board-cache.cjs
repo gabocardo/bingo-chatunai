@@ -23,7 +23,7 @@ test('payment comparison detects additions and payments from another operator',(
 });
 function setup(){
  const log=[];let poll;
- const context=vm.createContext({screen:{dataset:{view:'Pedidos'},querySelectorAll:()=>[],querySelector:()=>null},document:{hidden:false},data:{items:[],tickets:[]},navigation:()=>{},role:'admin',token:'a',show:p=>log.push(p),work:fn=>fn(),load:async()=>log.push('load'),itemMarkup:()=>'',bindItems:()=>{},detail:()=>{},setInterval:fn=>{poll=fn},rpc:async()=>({items:[],tickets:[]})});
+ const context=vm.createContext({screen:{dataset:{view:'Pedidos'},querySelectorAll:()=>[],querySelector:()=>null},document:{hidden:false,querySelector:()=>null},modern:()=>false,kitchenBoard:()=>context.rpc('board_list'),data:{items:[],tickets:[]},navigation:()=>{},role:'admin',token:'a',show:p=>log.push(p),work:fn=>fn(),load:async()=>log.push('load'),itemMarkup:()=>'',bindItems:()=>{},detail:()=>{},setInterval:fn=>{poll=fn},rpc:async()=>({items:[],tickets:[]})});
  vm.runInContext(source,context);
  return {context,log,poll};
 }
