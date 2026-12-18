@@ -6,7 +6,7 @@ const glyphs={person:'M16 21H3v-2a6.5 6.5 0 0 1 13 0v2 M13 7a3.5 3.5 0 1 1-7 0 3
 const legacyNav=navigation,legacyShow=show,legacyDetail=detail;
 const mgmt=['Resumo','Produtos','Equipe'];
 const allSections={'Buscar convite':'Buscar','Vender convites':'Vender','Pedidos':'Pedidos','Caixa':'Caixa'};
-let boardTab='active',historyOpen=false;
+let boardTab='active';
 function mealAllowed(){return ['admin','alimentos','entrada','caixa'].includes(role)}
 navigation=function(){
  legacyNav();
@@ -49,13 +49,13 @@ function heading(name,sub='',extras=''){
 }
 const mealButton=()=>mealAllowed()?'<button class="open-meal">'+svgUI(glyphs.meal)+'Lanche da equipe</button>':'';
 show=async function(page){
- if(page==='Pedidos'&&role!=='cozinha'&&role!=='cartelas'){
-  const session=token;
-  try{const board=await kitchenBoard();if(token!==session)return;data.items=data.items.filter(i=>i.sector!=='cozinha').concat(board.items);}
-  catch(err){message(err.message,'error');return;}
- }
  await legacyShow(page);
  const area=screen.dataset.view;
+ if(area==='Pedidos'&&role!=='cozinha'&&role!=='cartelas'){
+  // Mostra o quadro em cache, mas só libera as ações após conferir os pedidos.
+  screen.querySelector('.order-board')?.setAttribute('aria-busy','true');
+  setTimeout(()=>refreshBoard(true),0);
+ }
  if(!area||area==='Pedidos')return;
  const subs={'Buscar convite':'Busque por código, nome ou telefone.','Vender convites':'Escolha o convite e a forma de pagamento.','Equipe':'Acessos e permissões dos operadores.','Produtos':'Cardápio, preços e preparo.','Resumo':'Convites, consumo e recebimentos.','Caixa':'Consulte o saldo e abra a comanda para receber.'};
  heading(area==='Resumo'?'Resumo do evento':area,subs[area],['Buscar convite','Equipe'].includes(area)?mealButton():'');
@@ -99,16 +99,12 @@ function prepareBoard(items){
  grid.insertAdjacentHTML('beforebegin','<div class="board-switch segmented"><button data-tab="active">Ativos · '+active.length+'</button><button data-tab="history">Entregues · '+delivered+'</button></div>');
  for(const btn of screen.querySelectorAll('[data-tab]:is(button)')){
   btn.setAttribute('aria-pressed',String(btn.dataset.tab===boardTab));
-  btn.onclick=()=>{boardTab=btn.dataset.tab;renderBoard();};
+  btn.onclick=()=>{boardTab=grid.dataset.tab=btn.dataset.tab;
+   for(const tab of screen.querySelectorAll('.board-switch button'))tab.setAttribute('aria-pressed',String(tab===btn));};
  }
  if(!active.length)grid.insertAdjacentHTML('afterbegin','<p class="board-empty">Nenhum pedido em aberto.</p>');
  const received=grid.querySelector('h3');received.firstChild.textContent='Recebidos ';
- const last=grid.lastElementChild;
- if(delivered>2){
-  const b=document.createElement('button');b.className='k-more';
-  const expand=()=>{last.classList.toggle('expanded',historyOpen);b.textContent=historyOpen?'Mostrar menos':'Ver '+(delivered-2)+' anteriores';};
-  b.onclick=()=>{historyOpen=!historyOpen;expand();};expand();last.append(b);
- }
+
 }
 
 async function openMeal(){
@@ -276,7 +272,7 @@ function saleLayout(){
 let uiBound=false;
 $ui('#logout').addEventListener('click',()=>{
  document.querySelectorAll('.shell,.subnav,.page-head,.mobile-out,#mealDialog').forEach(x=>x.remove());
- $ui('#lookup').replaceChildren();boardTab='active';historyOpen=false;
+ $ui('#lookup').replaceChildren();boardTab='active';
 });
 function meals(p_action,p_data={}){return rpc('team_meals',{p_action,p_data})}
 async function kitchenBoard(){

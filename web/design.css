@@ -65,7 +65,7 @@ html:not([data-theme=classic]) body.signed-in{
  & .k-actions{margin-top:14px}
  & .k-actions button{flex:1;background:var(--step);color:white;border:0;padding:6px;min-height:44px;font-size:14px}
  & .k-actions button[data-status=cancelado]{display:grid;place-items:center;flex:0 0 44px;background:transparent;border:1px solid var(--line);color:var(--wine)}
- & .board-column:not(.expanded)[data-status=entregue] article:nth-of-type(n+3),.board-switch{display:none}
+ & .board-switch{display:none}
  & .k-more{background:none;border:none;color:var(--muted);width:100%}
  & .board-column>.muted{background:var(--paper);text-align:center;font-size:13px;border:1px dashed var(--field);border-radius:14px;padding:24px 0;margin:0}
  & .cancelled-orders{margin:15px 0;color:var(--muted);border:none;background:none}
@@ -430,3 +430,5 @@ html:not([data-theme=classic]) body.signed-in{
  }
  @media(max-width:365px){& header .brand-bird{display:none}}
 }
+.order-board[aria-busy=true] [data-item]{opacity:.55;cursor:progress}
+body:has(.order-board[aria-busy=true]) .page-head .pulse{background:#ba7511;box-shadow:none}

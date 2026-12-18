@@ -21,7 +21,7 @@
 }
 #theme:hover { background: #ffffff26 }
 #theme option { background: var(--paper); color: var(--ink) }
-header :is(a,#theme):focus { outline-color: white; box-shadow: none }
+header :is(a,#theme):focus-visible { outline-color: white; box-shadow: none }
 .brand-bird { flex: none; margin-right: 10px }
 @media(max-width: 640px) {
   header { gap: 6px; padding-inline: 12px }
@@ -67,7 +67,7 @@ header :is(a,#theme):focus { outline-color: white; box-shadow: none }
   &:where([data-theme="vinho"]) button { background:var(--action); color:#faf4f6; border-color:#bd627f }
   & :is(input,select):not(#theme) { background-color: var(--paper); border-color: var(--field) }
   & input::placeholder { color: var(--muted); opacity: 1 }
-  & main :is(a,button,input,select,summary,[tabindex]):focus, & .trend:focus-within { outline-color: var(--focus); box-shadow: 0 0 0 3px var(--paper) }
+  & main :is(a,button,input,select,summary,[tabindex]):focus-visible, & .trend:has(:focus-visible) { outline-color: var(--focus); box-shadow: 0 0 0 3px var(--paper) }
   & :is(dialog,.lookup-card,.product-card,.db article,.db-check) { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius) }
   & :is(.ticket-shortcuts button,#refresh,#reload,#back,#logout,.list-heading button,#refresh-desk,.stepper button:first-child,.skip) { background: var(--paper); color: var(--wine) }
   & :is(.product-price,.qr-ticket summary,.product-card strong) { color: var(--wine) }

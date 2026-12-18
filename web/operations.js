@@ -1,20 +1,50 @@
 'use strict';
 const baseShow=show;
+const DELIVERY_PAGE_SIZE=12;
+let deliveryLimit=DELIVERY_PAGE_SIZE;
 show=function(page){
  if(role!=='admin'&&['Resumo','Produtos'].includes(page))return;
  if(role==='cozinha')page='Pedidos';
  if(screen.dataset.view==='Pedidos'&&page!=='Pedidos'){
   return work(async()=>{await load();baseShow(page);if(page==='Produtos')mountPreparation();});
  }
+ if(screen.dataset.view!=='Pedidos')deliveryLimit=DELIVERY_PAGE_SIZE;
  baseShow(page);if(page==='Pedidos')renderBoard();if(page==='Produtos')mountPreparation();
 };
 function renderBoard(){
   const focus=document.activeElement?.closest('[data-item]');
   const focused=focus?{id:focus.dataset.item,status:focus.dataset.status}:null;
   const items=data.items.filter(i=>i.sector==='cozinha'&&(['admin','alimentos','cozinha'].includes(role))).sort((a,b)=>String(b.status_changed_at||b.created_at).localeCompare(String(a.status_changed_at||a.created_at))||b.id.localeCompare(a.id));
+  const cancelled=items.filter(i=>i.status==='cancelado');
+  const wasOpen=screen.querySelector('.cancelled-orders')?.open;
+  const delivered=items.filter(i=>i.status==='entregue');
   screen.innerHTML='<h2>Pedidos</h2><p id="board-sync" role="status">Atualização automática '+BOARD_POLL_LABEL+'</p><div class="order-board">'+[
     ['recebido','Lista de pedidos'],['em preparo','Em preparo'],['pronto','Prontos'],['entregue','Entregues']
-  ].map(([status,title])=>{const group=items.filter(i=>i.status===status);if(status==='recebido')group.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||a.id.localeCompare(b.id));return '<section class="board-column" data-status="'+status+'"><h3>'+title+' <span>'+group.length+'</span></h3>'+group.map(i=>boardItemCard(i)).join('')+(group.length?'':'<p class="muted">Nenhum pedido</p>')+'</section>';}).join('')+'</div><details class="cancelled-orders"><summary>Pedidos cancelados ('+items.filter(i=>i.status==='cancelado').length+')</summary>'+items.filter(i=>i.status==='cancelado').map(i=>boardItemCard(i)).join('')+'</details>';
+  ].map(([status,title])=>{
+    const history=status==='entregue';
+    const group=history?delivered:items.filter(i=>i.status===status);
+    if(status==='recebido')group.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||a.id.localeCompare(b.id));
+    const visible=history?group.slice(0,deliveryLimit):group;
+    return '<section class="board-column" data-status="'+status+'"><h3>'+title+' <span>'+group.length+'</span></h3>'+
+      visible.map(boardItemCard).join('')+(group.length?'':'<p class="muted">Nenhum pedido</p>')+
+      (visible.length<group.length?'<button type="button" class="k-more">Mostrar mais</button>':'')+'</section>';
+  }).join('')+'</div><details class="cancelled-orders"><summary>Pedidos cancelados ('+cancelled.length+')</summary></details>';
+  const more=screen.querySelector('.k-more');
+  if(more)more.onclick=()=>{
+    const next=delivered.slice(deliveryLimit,deliveryLimit+DELIVERY_PAGE_SIZE);
+    more.insertAdjacentHTML('beforebegin',next.map(boardItemCard).join(''));
+    deliveryLimit+=DELIVERY_PAGE_SIZE;
+    if(deliveryLimit>=delivered.length)more.remove();
+  };
+  const details=screen.querySelector('.cancelled-orders');
+  if(details){
+    details.ontoggle=()=>{
+      if(!details.open)return;
+      details.insertAdjacentHTML('beforeend',cancelled.map(boardItemCard).join(''));
+      details.ontoggle=null;
+    };
+    if(wasOpen)details.open=true;
+  }
   if(modern())prepareBoard(items);
   bindItems();
   updateOrderAges();
@@ -28,7 +58,7 @@ itemMarkup=function(i,controls=false){
  if(Number(i.paid_amount||0)>0||data.tickets.find(t=>t.id===i.ticket_id)?.closed)html=html.replace(/<button[^>]*data-status="cancelado"[^>]*>Cancelar<\/button>/g,'');
  return html;
 };
-let operationBusy=false,boardRefreshing=false;
+let operationBusy=false,boardRefreshing=false,boardQueued=false;
 const originalWork=work;
 work=async function(fn){operationBusy=true;try{return await originalWork(fn);}finally{operationBusy=false;screen.querySelectorAll('[data-unavailable]').forEach(b=>b.disabled=true);}};
 
@@ -55,9 +85,13 @@ async function refreshTickets(){
 }
 setInterval(refreshTickets,TICKET_POLL_MS);
 const byId=(a,b)=>a.id.localeCompare(b.id);
-setInterval(async()=>{
+async function refreshBoard(opening=false){
  if(!document.hidden&&screen.dataset.view==='Pedidos')updateOrderAges();
- if(!token||!data||document.hidden||screen.dataset.view!=='Pedidos'||operationBusy||boardRefreshing)return;
+ if(!token||!data||document.hidden||screen.dataset.view!=='Pedidos'||operationBusy)return;
+ if(boardRefreshing){
+  if(opening)boardQueued=true;
+  return;
+ }
  boardRefreshing=true;
  const requestedData=data,requestedToken=token;
  try{
@@ -68,20 +102,26 @@ setInterval(async()=>{
    const incoming=[...fresh.items].sort(byId);
    const changed=JSON.stringify(current)!==JSON.stringify(incoming);
    let ticketChanged=false;
+   const ticketsById=new Map(data.tickets.map(t=>[t.id,t]));
    for(const t of fresh.tickets){
-    const known=data.tickets.find(x=>x.id===t.id);
+    const known=ticketsById.get(t.id);
     if(!known){data.tickets.push({...t,phone:'',created_at:null});ticketChanged=true;}
     else if(known.participant_name!==t.participant_name||known.closed!==t.closed){known.participant_name=t.participant_name;known.closed=t.closed;ticketChanged=true;}
    }
    data.items=[...data.items.filter(i=>i.sector!=='cozinha'),...fresh.items];
    if(changed||ticketChanged)renderBoard();screen.querySelector('.board-problem')?.remove();
+   screen.querySelector('.order-board')?.removeAttribute('aria-busy');
    const status=screen.querySelector('#board-sync');
    if(status)status.textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR')+' · '+BOARD_POLL_LABEL;
   }
  }
  catch{if(modern()&&screen.dataset.view==='Pedidos'&&!screen.querySelector('.board-problem'))screen.insertAdjacentHTML('afterbegin','<p class="board-problem" role="alert">Sem atualização. Tentando reconectar…</p>');const status=screen.querySelector('#board-sync');if(status)status.textContent='Sem atualização. Tentando reconectar…';}
- finally{boardRefreshing=false;}
-},BOARD_POLL_MS);
+ finally{
+  boardRefreshing=false;
+  if(boardQueued){boardQueued=false;void refreshBoard(true);}
+ }
+}
+setInterval(refreshBoard,BOARD_POLL_MS);
 function mountPreparation(){
  for(const row of screen.querySelectorAll('[data-product]')){
   const p=data.products.find(p=>p.id===row.dataset.product);
@@ -228,8 +268,9 @@ function updateOrderAges(){
  if(!data)return;
  const now=Date.now();
  const late=document.querySelector('.late-pill');if(modern()&&late)late.textContent=data.items.filter(i=>i.sector==='cozinha'&&orderAge(i,now)?.level==='late').length+' em atraso';
- for(const card of screen.querySelectorAll('[data-board-item]')){
-  const item=data.items.find(i=>i.id===card.dataset.boardItem);
+ const itemsById=new Map(data.items.map(i=>[i.id,i]));
+ for(const card of screen.querySelectorAll('.board-column:not([data-status=entregue]) [data-board-item]')){
+  const item=itemsById.get(card.dataset.boardItem);
   const age=item?orderAge(item,now):null;
   card.classList.toggle('order-waiting',age?.level==='waiting');
   card.classList.toggle('order-late',age?.level==='late');
