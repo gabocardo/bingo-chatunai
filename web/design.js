@@ -36,8 +36,7 @@ navigation=function(){
   if(!modern())$ui('#mealDialog')?.close();
  });
 };
-function heading(name,sub='',extras=''){
- const page=screen.dataset.view;
+function heading(name,sub='',extras='',page=screen.dataset.view){
  const admin=mgmt.includes(page);
  $ui('.subnav').hidden=!admin;
  document.querySelectorAll('[data-go]').forEach(b=>{
@@ -49,6 +48,17 @@ function heading(name,sub='',extras=''){
 }
 const mealButton=()=>mealAllowed()?'<button class="open-meal">'+svgUI(glyphs.meal)+'Lanche da equipe</button>':'';
 show=async function(page){
+ if(screen.dataset.view==='Pedidos'&&page!=='Pedidos'&&role!=='cozinha'&&
+    (role==='admin'||!mgmt.includes(page))){
+  // Mantém a origem até a consulta terminar, sem expor saldos do cache da cozinha.
+  heading(page,'','',page);
+  document.querySelectorAll('[data-page]').forEach(b=>{
+   b.classList.toggle('active',b.dataset.page===page);
+   if(b.dataset.page===page)b.setAttribute('aria-current','page');
+   else b.removeAttribute('aria-current');
+  });
+  screen.innerHTML=(modern()?'':'<h2>'+escapeHtml(page)+'</h2>')+'<p role="status">Atualizando dados…</p>';
+ }
  await legacyShow(page);
  const area=screen.dataset.view;
  if(area==='Pedidos'&&role!=='cozinha'&&role!=='cartelas'){

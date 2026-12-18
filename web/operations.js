@@ -1,12 +1,22 @@
 'use strict';
 const baseShow=show;
-const DELIVERY_PAGE_SIZE=12;
+const DELIVERY_PAGE_SIZE=10;
 let deliveryLimit=DELIVERY_PAGE_SIZE;
 show=function(page){
  if(role!=='admin'&&['Resumo','Produtos'].includes(page))return;
  if(role==='cozinha')page='Pedidos';
  if(screen.dataset.view==='Pedidos'&&page!=='Pedidos'){
-  return work(async()=>{await load();baseShow(page);if(page==='Produtos')mountPreparation();});
+  return work(async()=>{
+   const session=sessionVersion;
+   try{await load();}
+   catch(error){
+    if(session===sessionVersion&&screen.dataset.view==='Pedidos'){baseShow('Pedidos');renderBoard();}
+    throw error;
+   }
+   if(session!==sessionVersion||screen.dataset.view!=='Pedidos')return;
+   baseShow(page);
+   if(page==='Produtos')mountPreparation();
+  });
  }
  if(screen.dataset.view!=='Pedidos')deliveryLimit=DELIVERY_PAGE_SIZE;
  baseShow(page);if(page==='Pedidos')renderBoard();if(page==='Produtos')mountPreparation();
@@ -84,7 +94,7 @@ async function refreshTickets(){
  }finally{ticketRefreshing=false;}
 }
 setInterval(refreshTickets,TICKET_POLL_MS);
-const byId=(a,b)=>a.id.localeCompare(b.id);
+
 async function refreshBoard(opening=false){
  if(!document.hidden&&screen.dataset.view==='Pedidos')updateOrderAges();
  if(!token||!data||document.hidden||screen.dataset.view!=='Pedidos'||operationBusy)return;
@@ -98,9 +108,11 @@ async function refreshBoard(opening=false){
   // Consulta leve: só itens da cozinha e os convites citados neles (antes: todas as tabelas).
   const fresh=await kitchenBoard();
   if(screen.dataset.view==='Pedidos'&&!operationBusy&&data===requestedData&&token===requestedToken){
-   const current=data.items.filter(i=>i.sector==='cozinha').sort(byId);
-   const incoming=[...fresh.items].sort(byId);
-   const changed=JSON.stringify(current)!==JSON.stringify(incoming);
+   const current=new Map(data.items.filter(i=>i.sector==='cozinha').map(i=>[i.id,i]));
+   const changed=current.size!==fresh.items.length||fresh.items.some(i=>{
+    const old=current.get(i.id);
+    return !old||Object.keys(old).length!==Object.keys(i).length||Object.keys(i).some(key=>old[key]!==i[key]);
+   });
    let ticketChanged=false;
    const ticketsById=new Map(data.tickets.map(t=>[t.id,t]));
    for(const t of fresh.tickets){

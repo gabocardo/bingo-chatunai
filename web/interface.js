@@ -81,6 +81,12 @@ function compareCashTickets(a,b){
 }
 
 function renderCash(){
+  // Soma cada lançamento uma vez, mesmo com centenas de comandas.
+  const totals=new Map(),paid=new Map();
+  for(const i of data.items){
+    if(i.status!=='cancelado')totals.set(i.ticket_id,(totals.get(i.ticket_id)||0)+Number(i.price)*i.quantity);
+  }
+  for(const p of data.payments)paid.set(p.ticket_id,(paid.get(p.ticket_id)||0)+Number(p.amount));
   screen.innerHTML=`<h2>Comandas</h2>
     <form id="cash-filters">
       <label>Buscar por código, nome ou telefone<input id="cash-search" name="search" type="search" autocomplete="off"></label>
@@ -94,7 +100,7 @@ function renderCash(){
     </form>
     <div id="cash-count" role="status"></div>`+
     data.tickets.filter(t=>!t.available).sort(compareCashTickets).map(t=>{
-      const cents=Math.round((tabTotal(t.id)-tabPaid(t.id))*100);
+      const cents=Math.round(((totals.get(t.id)||0)-(paid.get(t.id)||0))*100);
       return `<div class="row" data-cents="${cents}">
         <span class="pill">${t.closed?'Fechada':'Aberta'}</span>
         <p><span class="code">${escapeHtml(t.code)}</span> · ${escapeHtml(t.participant_name||'Sem nome')}</p>

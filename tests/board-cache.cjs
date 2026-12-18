@@ -23,12 +23,12 @@ test('payment comparison detects additions and payments from another operator',(
 });
 function setup(){
  const log=[];let poll;
- const context=vm.createContext({screen:{dataset:{view:'Pedidos'},querySelectorAll:()=>[],querySelector:()=>null},document:{hidden:false,querySelector:()=>null},modern:()=>false,kitchenBoard:()=>context.rpc('board_list'),data:{items:[],tickets:[]},navigation:()=>{},role:'admin',token:'a',show:p=>log.push(p),work:fn=>fn(),load:async()=>log.push('load'),itemMarkup:()=>'',bindItems:()=>{},detail:()=>{},setInterval:fn=>{poll=fn},rpc:async()=>({items:[],tickets:[]})});
+ const context=vm.createContext({screen:{dataset:{view:'Pedidos'},querySelectorAll:()=>[],querySelector:()=>null},document:{hidden:false,querySelector:()=>null},modern:()=>false,kitchenBoard:()=>context.rpc('board_list'),data:{items:[],tickets:[]},navigation:()=>{},role:'admin',token:'a',sessionVersion:1,show:p=>log.push(p),work:fn=>fn(),load:async()=>log.push('load'),itemMarkup:()=>'',bindItems:()=>{},detail:()=>{},setInterval:fn=>{poll=fn},rpc:async()=>({items:[],tickets:[]})});
  vm.runInContext(source,context);
  return {context,log,poll};
 }
 test('leaving board reloads complete data before displaying cash',async()=>{const s=setup();await vm.runInContext("show('Caixa')",s.context);assert.deepEqual(s.log,['load','Caixa']);});
-test('failed reload does not display stale cash',async()=>{const s=setup();s.context.load=async()=>{throw Error('offline')};await assert.rejects(vm.runInContext("show('Caixa')",s.context));assert.deepEqual(s.log,[]);});
+test('failed reload does not display stale cash',async()=>{const s=setup();s.context.load=async()=>{throw Error('offline')};await assert.rejects(vm.runInContext("show('Caixa')",s.context));assert.deepEqual(s.log,['Pedidos']);});
 test('late poll cannot overwrite a newer load',async()=>{const s=setup();let resolve;s.context.rpc=()=>new Promise(r=>resolve=r);const pending=s.poll();const latest={items:[],tickets:[]};s.context.data=latest;resolve({items:[{id:'old',sector:'cozinha'}],tickets:[]});await pending;assert.equal(s.context.data,latest);assert.deepEqual(latest.items,[]);});
 test('ticket polling refreshes lookup only, retaining order data',async()=>{
  const s=setup();s.context.screen.dataset.view='Comanda';let renders=0;
